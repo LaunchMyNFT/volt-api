@@ -1276,7 +1276,7 @@
               "90d",
               "all"
             ],
-            "description": "Per time window (SOL traded). 30d, 90d and all come from the durable sales archive and can be 0 while it catches up.",
+            "description": "Per time window (SOL traded): 0 means no sale Volt recorded in that window. \"all\" covers every sale Volt has recorded for the collection since it began tracking it. 30d and 90d come from a job over the durable sales archive that runs every 30 minutes, so they can lag by that much.",
             "properties": {
               "1h": {
                 "type": "number",
@@ -1325,7 +1325,7 @@
               "90d",
               "all"
             ],
-            "description": "Per time window (number of sales). 30d, 90d and all come from the durable sales archive and can be 0 while it catches up.",
+            "description": "Per time window (number of sales): 0 means no sale Volt recorded in that window. \"all\" covers every sale Volt has recorded for the collection since it began tracking it. 30d and 90d come from a job over the durable sales archive that runs every 30 minutes, so they can lag by that much.",
             "properties": {
               "1h": {
                 "type": "integer",
@@ -1469,7 +1469,7 @@
                   "90d",
                   "all"
                 ],
-                "description": "Per time window (SOL traded). 30d, 90d and all come from the durable sales archive and can be 0 while it catches up.",
+                "description": "Per time window (SOL traded): 0 means no sale Volt recorded in that window. \"all\" covers every sale Volt has recorded for the collection since it began tracking it. 30d and 90d come from a job over the durable sales archive that runs every 30 minutes, so they can lag by that much.",
                 "properties": {
                   "1h": {
                     "type": "number",
@@ -1526,7 +1526,7 @@
                   "90d",
                   "all"
                 ],
-                "description": "Per time window (number of sales). 30d, 90d and all come from the durable sales archive and can be 0 while it catches up.",
+                "description": "Per time window (number of sales): 0 means no sale Volt recorded in that window. \"all\" covers every sale Volt has recorded for the collection since it began tracking it. 30d and 90d come from a job over the durable sales archive that runs every 30 minutes, so they can lag by that much.",
                 "properties": {
                   "1h": {
                     "type": "integer",
