@@ -1,0 +1,2959 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Volt NFT marketplace read API",
+    "version": "1",
+    "summary": "Read-only Solana NFT market data: collections, floors, listings, traits, offers, sales and wallets.",
+    "description": "Volt (https://www.volt3.io) aggregates Solana NFT listings and offers across marketplaces (Magic Eden, Tensor and others) and indexes sales on-chain.\n\nThis API serves the same data the site shows, read-only, as JSON. No account is needed; a free API key (see the docs) raises the rate limits.\n\nPrices are given in lamports (integer) and SOL (number). Times are ISO 8601 UTC. Lists are paged with an opaque `next_cursor`.\n\nEvery answer comes from Volt's own index; nothing is fetched from the chain or other marketplaces while you wait. Fields such as `index_state` say how complete a collection's data is.\n\nData endpoints accept only the query parameters documented for them, each once: anything else is answered 400 invalid_parameter.",
+    "termsOfService": "https://www.volt3.io/developers#terms",
+    "contact": {
+      "name": "Volt",
+      "url": "https://www.volt3.io/developers"
+    },
+    "x-volt-limits": {
+      "anonymous_per_minute_per_address": 600,
+      "keyed_per_minute_per_key": 1200,
+      "search_per_minute_per_address": 60
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.volt3.io/v1",
+      "description": "Production"
+    }
+  ],
+  "externalDocs": {
+    "description": "Developer docs, quickstart and API keys",
+    "url": "https://www.volt3.io/developers"
+  },
+  "security": [
+    {},
+    {
+      "apiKey": []
+    },
+    {
+      "bearer": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "meta",
+      "description": "The API itself: index, status and this document."
+    },
+    {
+      "name": "collections",
+      "description": "NFT collections: rankings, search, floors and volumes."
+    },
+    {
+      "name": "sales",
+      "description": "Completed sales from Volt's on-chain archive."
+    },
+    {
+      "name": "nfts",
+      "description": "Single NFTs: metadata, rarity, listing and last sale."
+    },
+    {
+      "name": "wallets",
+      "description": "A wallet's listings, offers and sales."
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "operationId": "getIndex",
+        "summary": "API index",
+        "description": "Entry point listing the API's documents and endpoints. Start here if you know nothing else about the API.",
+        "responses": {
+          "200": {
+            "description": "The index.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Index"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/status": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "operationId": "getStatus",
+        "summary": "Index freshness",
+        "description": "How current Volt's index is: the last indexed Solana slot, how far it trails the chain, and the age of the indexer's heartbeat. Check this when data looks stale.",
+        "responses": {
+          "200": {
+            "description": "The status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/collections": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "listCollections",
+        "summary": "Top collections by trading volume",
+        "description": "Solana NFT collections ranked by SOL volume over a time window, with floor price, best offer, listed count and volumes. Use it for questions about top or trending collections. Up to 500 collections, paged with next_cursor. Rankings move while you page (each page reflects the ranking at that moment), so de-duplicate by id.",
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "description": "Ranking window.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1h",
+                "3h",
+                "6h",
+                "24h"
+              ],
+              "default": "24h"
+            }
+          },
+          {
+            "name": "include_rwa",
+            "in": "query",
+            "required": false,
+            "description": "Include real-world-asset collections (e.g. tokenised cards), excluded by default.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (only valid with the same window and include_rwa).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of ranked collections.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/collections/{id}": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "getCollection",
+        "summary": "One collection's floor, offers, volumes and state",
+        "description": "Everything Volt knows about one collection right now: floor price, best offer, listed count, volumes and sales per window, supply, and how complete Volt's data for it is. The id is a Volt id (from search or a list) or the collection's on-chain address. A collection Volt has stopped tracking live answers book_state \"cold\" with nulls instead of numbers.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Volt collection id (e.g. mad-lads-j1s9) or on-chain collection address.",
+            "example": "mad-lads-j1s9",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The collection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/collections/{id}/listings": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "listCollectionListings",
+        "summary": "A collection's active listings",
+        "description": "NFTs for sale in a collection across marketplaces (Magic Eden, Tensor, Orbis, OpenSea), cheapest first by default, with the listed price, the all-in price a buyer pays, fees, seller, rarity rank and traits. Ordered by listed (quoted) price; all_in_* is what checkout costs. Listings proven unfillable are left out. Paged with next_cursor; a filter that matches few listings can return short pages that still carry a next_cursor.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Volt collection id or on-chain collection address.",
+            "example": "mad-lads-j1s9",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Order by listed price.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "price_asc",
+                "price_desc"
+              ],
+              "default": "price_asc"
+            }
+          },
+          {
+            "name": "marketplace",
+            "in": "query",
+            "required": false,
+            "description": "Only these marketplaces (repeat the parameter for several).",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "magic_eden",
+                  "tensor",
+                  "orbis",
+                  "opensea"
+                ]
+              }
+            }
+          },
+          {
+            "name": "min_price_sol",
+            "in": "query",
+            "required": false,
+            "description": "Lowest listed price in SOL (inclusive). Stablecoin-priced listings are compared at the current SOL rate, and left out when no fresh rate is available.",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            }
+          },
+          {
+            "name": "max_price_sol",
+            "in": "query",
+            "required": false,
+            "description": "Highest listed price in SOL (inclusive).",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (only valid with the same parameters).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of listings. complete is false when the collection's book is cold (Volt is not tracking it live).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/collections/{id}/bids": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "listCollectionBids",
+        "summary": "A collection's offers (bids)",
+        "description": "Open offers to buy any NFT of the collection (collection_bids) or NFTs with given traits (trait_bids), best for the seller first: price, what a seller receives after fees and royalties (net), quantity, marketplace and whether Volt holds current on-chain evidence that the offer can pay (funding_verified, never checked live). Offers known to be dead are left out. When complete is false, some marketplace's offers are not loaded or only partly (incomplete_sources), so a missing offer means unknown, not none.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Volt collection id or on-chain collection address.",
+            "example": "mad-lads-j1s9",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The offers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BidList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/collections/{id}/history": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "getCollectionHistory",
+        "summary": "A collection's volume, sales, floor and listed count over time",
+        "description": "Oldest first, up to 14 days: 10-minute points for the current UTC hour and the 23 before it, hourly points before that (interval_minutes says which). The newest point covers an interval still in progress. Volume and sales per hour are the larger of Volt's live and archived figures, so they can differ slightly from /sales; within the 10-minute window an archived-only sale is counted in its hour's first 10-minute point. floor is the all-in buy-now floor: for hourly points the floor first recorded in that hour, for 10-minute points the lowest in the interval (an on-the-hour point without its own record falls back to the hour's first recorded floor). listed is the number of listings. Collections Volt no longer tracks live keep their archived hourly history (floor and listed may then be null).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Volt collection id or on-chain collection address.",
+            "example": "mad-lads-j1s9",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          },
+          {
+            "name": "hours",
+            "in": "query",
+            "required": false,
+            "description": "How far back, in hours: the window starts at the UTC hour boundary that many hours before the current hour ends.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 336,
+              "default": 168
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The series.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/collections/{id}/sales": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "operationId": "listCollectionSales",
+        "summary": "A collection's sales",
+        "description": "Completed sales of a collection's NFTs, newest first, from Volt's on-chain sales archive (complete history, including collections Volt no longer tracks live): price, marketplace, buyer, seller and time.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Volt collection id or on-chain collection address.",
+            "example": "mad-lads-j1s9",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (same parameters only).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sales, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/collections/{id}/traits": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "getCollectionTraits",
+        "summary": "A collection's traits with counts and floors",
+        "description": "Every trait type and value in a collection with how many NFTs have it, how many are listed, and a floor price for it (SOL-priced listings). When Volt's trait index for the collection is not readable, traits_available is false with a reason instead of an empty list; 503 traits_refreshing only while a rebuild is queued or running (retry after Retry-After seconds).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Volt collection id or on-chain collection address.",
+            "example": "mad-lads-j1s9",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The traits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraitList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/collections/search": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "searchCollections",
+        "summary": "Find collections by name or address",
+        "description": "Collections whose name or Volt id contains the query (case-insensitive), or whose on-chain collection address equals it. Names and ids match anywhere; internal ids (with a colon) only exactly. Exact and prefix matches come first, then by 24h volume. Use it to turn a collection name into its id. Limited to about 60 searches per minute per address.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Name fragment (2-100 characters) or an on-chain collection address.",
+            "example": "mad lads",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum results.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching collections, best first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/sales": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "operationId": "listSales",
+        "summary": "Recent sales across Volt",
+        "description": "Every completed NFT sale Volt indexed, newest first. Real-world-asset collections (tokenised cards and similar, very high volume) are left out unless include_rwa=true.",
+        "parameters": [
+          {
+            "name": "include_rwa",
+            "in": "query",
+            "required": false,
+            "description": "Include real-world-asset collections.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (same parameters only).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sales, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/nfts/{mint}": {
+      "get": {
+        "tags": [
+          "nfts"
+        ],
+        "operationId": "getNft",
+        "summary": "One NFT",
+        "description": "One NFT by its mint, without knowing its collection: name, image, attributes, rarity rank, its current listing (priced all-in, as /collections/{id}/listings shows it; null when it is not listed or not buyable now) and its last sale. metadata_pending is true while Volt has no metadata for it yet. 404 when Volt has not indexed the mint.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "The NFT's mint (asset id).",
+            "example": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The NFT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nft"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/nfts/{mint}/sales": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "operationId": "listNftSales",
+        "summary": "One NFT's sales",
+        "description": "Completed sales of a single NFT, newest first.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "The NFT's mint (asset id).",
+            "example": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (same parameters only).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sales, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/wallets/{address}/sales": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "operationId": "listWalletSales",
+        "summary": "A wallet's buys and sells",
+        "description": "Completed sales where the wallet was the buyer or the seller, newest first.",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "A Solana wallet address.",
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "description": "Only sales where the wallet was the buyer, or the seller.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "buyer",
+                "seller"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (same parameters only).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sales, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/wallets/{address}/listings": {
+      "get": {
+        "tags": [
+          "wallets"
+        ],
+        "operationId": "listWalletListings",
+        "summary": "A wallet's active listings",
+        "description": "Direct listings (Magic Eden, Tensor, Orbis, OpenSea) this wallet has on NFTs in collections Volt tracks, from Volt's owner index, ordered by collection and mint. Pool listings are not included. index_state building means Volt's wallet index has not finished its first build (one flag for all wallets) and complete is false. A listing the index missed (rare) shows here once it is next updated.",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "A Solana wallet address.",
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (same parameters only).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletListingList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/wallets/{address}/offers": {
+      "get": {
+        "tags": [
+          "wallets"
+        ],
+        "operationId": "listWalletOffers",
+        "summary": "A wallet's open offers",
+        "description": "Offers this wallet has open in collections Volt tracks: Tensor standing offers and Magic Eden pools Volt has seen on-chain, from Volt's owner index, with the same funding evidence as /collections/{id}/bids. OpenSea offers and Magic Eden pools Volt has not seen on-chain are not included (OpenSea offers do appear in /collections/{id}/bids).",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "A Solana wallet address.",
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (same parameters only).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletOfferList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "operationId": "getOpenApi",
+        "summary": "This OpenAPI document",
+        "description": "The machine-readable description of every endpoint (OpenAPI 3.1).",
+        "responses": {
+          "200": {
+            "description": "The OpenAPI document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "An OpenAPI 3.1 document."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "Optional free API key (higher limits). Create one on the developer page."
+      },
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The same API key, sent as `Authorization: Bearer <key>`."
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "The API key is malformed, unknown or revoked. Omit it to use the anonymous limits.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "The data store did not answer in time. Retry after the number of seconds in Retry-After.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "No such resource.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Too many requests. Wait for `Retry-After` seconds, or use a free API key for higher limits.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "A parameter is missing, invalid, repeated, or not one this endpoint accepts.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Collection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "image_url",
+          "addresses",
+          "url",
+          "floor_all_in_lamports",
+          "floor_all_in_sol",
+          "top_bid_lamports",
+          "top_bid_sol",
+          "listed_count",
+          "change_24h",
+          "volume_sol",
+          "sales"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Volt's id for the collection (a readable slug where one exists). Use it in other endpoints and in the url."
+          },
+          "name": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "A small cached icon."
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "On-chain identities of the collection (collection NFT, Core collection, or verified creator), when known."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The collection's page on Volt."
+          },
+          "floor_all_in_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Floor price as a buyer pays it: the cheapest listing's checkout price on its marketplace, including the marketplace and royalty charges that marketplace adds for the buyer (for Magic Eden direct listings, the list price, since its fees are seller-side). Null when nothing is listed. Refreshed by the indexer, so it can trail the live book briefly."
+          },
+          "floor_all_in_sol": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "floor_all_in_lamports in SOL."
+          },
+          "top_bid_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Best collection-wide offer Volt considers live, before fees (offers proven unfillable, and stale pool offers Magic Eden has not confirmed, are left out). Null when there is none."
+          },
+          "top_bid_sol": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "top_bid_lamports in SOL."
+          },
+          "listed_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Active listings across marketplaces."
+          },
+          "change_24h": {
+            "type": "number",
+            "description": "24h volume against the previous 24h, as a fraction (0.18 = +18%). 1 when the previous 24h had no volume; 0 when unknown."
+          },
+          "volume_sol": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "1h",
+              "3h",
+              "6h",
+              "24h",
+              "7d",
+              "30d",
+              "90d",
+              "all"
+            ],
+            "description": "Per time window (SOL traded). 30d, 90d and all come from the durable sales archive and can be 0 while it catches up.",
+            "properties": {
+              "1h": {
+                "type": "number",
+                "minimum": 0
+              },
+              "3h": {
+                "type": "number",
+                "minimum": 0
+              },
+              "6h": {
+                "type": "number",
+                "minimum": 0
+              },
+              "24h": {
+                "type": "number",
+                "minimum": 0
+              },
+              "7d": {
+                "type": "number",
+                "minimum": 0
+              },
+              "30d": {
+                "type": "number",
+                "minimum": 0
+              },
+              "90d": {
+                "type": "number",
+                "minimum": 0
+              },
+              "all": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "sales": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "1h",
+              "3h",
+              "6h",
+              "24h",
+              "7d",
+              "30d",
+              "90d",
+              "all"
+            ],
+            "description": "Per time window (number of sales). 30d, 90d and all come from the durable sales archive and can be 0 while it catches up.",
+            "properties": {
+              "1h": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "3h": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "6h": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "24h": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "7d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "30d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "90d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "all": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "CollectionDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "image_url",
+          "addresses",
+          "url",
+          "floor_all_in_lamports",
+          "floor_all_in_sol",
+          "top_bid_lamports",
+          "top_bid_sol",
+          "listed_count",
+          "change_24h",
+          "volume_sol",
+          "sales",
+          "book_state",
+          "index_state",
+          "supply",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Volt's id for the collection."
+          },
+          "name": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "On-chain identities of the collection, when known."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "floor_all_in_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "As in Collection. Null when nothing is listed or when unknown (a cold book, or figures not computed yet)."
+          },
+          "floor_all_in_sol": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "top_bid_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "As in Collection. Null when there is no live offer or when unknown."
+          },
+          "top_bid_sol": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "listed_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Active listings; null when unknown (a cold book, or figures not computed yet), never a stand-in zero."
+          },
+          "change_24h": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "As in Collection; null when unknown."
+          },
+          "volume_sol": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "1h",
+                  "3h",
+                  "6h",
+                  "24h",
+                  "7d",
+                  "30d",
+                  "90d",
+                  "all"
+                ],
+                "description": "Per time window (SOL traded). 30d, 90d and all come from the durable sales archive and can be 0 while it catches up.",
+                "properties": {
+                  "1h": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "3h": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "6h": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "24h": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "7d": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "30d": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "90d": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "all": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when unknown (a cold book, or figures not computed yet)."
+          },
+          "sales": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "1h",
+                  "3h",
+                  "6h",
+                  "24h",
+                  "7d",
+                  "30d",
+                  "90d",
+                  "all"
+                ],
+                "description": "Per time window (number of sales). 30d, 90d and all come from the durable sales archive and can be 0 while it catches up.",
+                "properties": {
+                  "1h": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "3h": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "6h": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "24h": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "7d": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "30d": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "90d": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "all": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when unknown (a cold book, or figures not computed yet)."
+          },
+          "book_state": {
+            "type": "string",
+            "enum": [
+              "live",
+              "cold"
+            ],
+            "description": "live: Volt keeps this collection's listings and offers current. cold: Volt is not tracking it live right now (prices, counts and volumes are null, not zero)."
+          },
+          "index_state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "refreshing",
+              "building",
+              "not_indexed"
+            ],
+            "description": "Whether Volt's full item list and trait index for the collection are built: ready, refreshing (built; an update is due), building (first build running) or not_indexed."
+          },
+          "supply": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Current item count, where the collection standard exposes it (Metaplex Core); otherwise null."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When these figures last changed (the indexer rewrites them only on change, so a quiet collection shows an older time with current figures)."
+          }
+        }
+      },
+      "Listing": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mint",
+          "name",
+          "image_url",
+          "url",
+          "marketplace",
+          "listing_type",
+          "seller",
+          "price_lamports",
+          "price_sol",
+          "all_in_lamports",
+          "all_in_sol",
+          "currency",
+          "price_amount",
+          "all_in_amount",
+          "fees",
+          "listed_slot",
+          "rarity_rank",
+          "attributes",
+          "standard",
+          "metadata_pending"
+        ],
+        "properties": {
+          "mint": {
+            "type": "string",
+            "description": "The NFT's mint (asset id)."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The NFT's page on Volt."
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "magic_eden",
+              "tensor",
+              "orbis",
+              "opensea"
+            ]
+          },
+          "listing_type": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "pool"
+            ],
+            "description": "direct: a seller's listing. pool: a liquidity pool's ask (its price moves after each sale)."
+          },
+          "seller": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The seller's wallet; for pool asks, the pool's address."
+          },
+          "price_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Listed (quoted) price in lamports; null for stablecoin-priced listings (see price_amount)."
+          },
+          "price_sol": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "all_in_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "What a buyer pays at checkout: the listed price plus the marketplace and royalty charges that marketplace adds for the buyer. Null for stablecoin-priced listings (see all_in_amount)."
+          },
+          "all_in_sol": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "mint",
+                  "symbol",
+                  "decimals"
+                ],
+                "properties": {
+                  "mint": {
+                    "type": "string"
+                  },
+                  "symbol": {
+                    "type": "string"
+                  },
+                  "decimals": {
+                    "type": "integer"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set for listings priced in a stablecoin (USDC, USDT); null for SOL."
+          },
+          "price_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Listed price in the currency's base units (a decimal string), for stablecoin listings."
+          },
+          "all_in_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Checkout price in the currency's base units, for stablecoin listings."
+          },
+          "fees": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "royalty_bps",
+              "taker_fee_bps",
+              "lp_fee_bps"
+            ],
+            "description": "Charges included in the all-in price, in basis points (100 = 1%).",
+            "properties": {
+              "royalty_bps": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "taker_fee_bps": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lp_fee_bps": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "listed_slot": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Solana slot when it was listed."
+          },
+          "rarity_rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Statistical rarity rank (1 = rarest), when computed."
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Traits: trait type -> value."
+          },
+          "standard": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Token standard (e.g. NonFungible, ProgrammableNonFungible, MplCoreAsset, cNFT)."
+          },
+          "metadata_pending": {
+            "type": "boolean",
+            "description": "True when Volt has not loaded this NFT's name, image and traits yet."
+          }
+        }
+      },
+      "ListingList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor",
+          "complete"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Listing"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False when the answer is partial: the book is cold, or more listings exist than this answer can deliver without a cursor key."
+          }
+        }
+      },
+      "Bid": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "marketplace",
+          "bid_type",
+          "price_lamports",
+          "price_sol",
+          "net_lamports",
+          "net_sol",
+          "quantity",
+          "bidder",
+          "funding_account",
+          "funding_verified",
+          "traits"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The offer's on-chain id (pool or bid account)."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "collection",
+              "trait"
+            ]
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "magic_eden",
+              "tensor",
+              "opensea",
+              "other"
+            ]
+          },
+          "bid_type": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "pool"
+            ],
+            "description": "pool: an AMM pool buying at its current curve price (later fills can be lower)."
+          },
+          "price_lamports": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Offer price for one NFT."
+          },
+          "price_sol": {
+            "type": "number"
+          },
+          "net_lamports": {
+            "type": "integer",
+            "description": "What a seller receives for one NFT after marketplace fees and royalties (royalties only when net_includes_royalty is true)."
+          },
+          "net_sol": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many NFTs the offer can buy now. Offers with the same funding_account draw on one balance."
+          },
+          "bidder": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The wallet making the offer."
+          },
+          "funding_account": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The shared account funding this offer (a Tensor margin account or a Magic Eden shared escrow); null when the offer holds its own funds."
+          },
+          "funding_verified": {
+            "type": "boolean",
+            "description": "True when Volt holds current on-chain evidence that the offer can pay: the streamed balance of its funding account, its own escrow as streamed (pools, and Tensor/OpenSea bids holding SOL in their bid account), or, for offers outside the on-chain book, a funding check under 30 s old. False means not verified, not unfunded."
+          },
+          "traits": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "For trait offers, the traits that qualify an NFT: it needs, for every trait type listed, one of the values listed for that type. null for collection offers.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "value"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "BidList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "collection_bids",
+          "trait_bids",
+          "complete",
+          "incomplete_sources",
+          "truncated",
+          "net_includes_royalty"
+        ],
+        "properties": {
+          "collection_bids": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/Bid"
+            }
+          },
+          "trait_bids": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/Bid"
+            }
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False when some offers are not loaded or only partly (incomplete_sources)."
+          },
+          "incomplete_sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "order_book",
+                "magic_eden_pools",
+                "tensor_trait_bids",
+                "magic_eden_trait_pools"
+              ]
+            },
+            "description": "Offers Volt has not loaded, or only partly: order_book (the collection is not tracked live), magic_eden_pools, tensor_trait_bids, magic_eden_trait_pools (Volt looks for them among the best 240 offers and shows 16)."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "True when a list reached its 200-offer cap, so more may exist."
+          },
+          "net_includes_royalty": {
+            "type": "boolean",
+            "description": "True when the collection's royalty is known and included in net. False when it is unknown or recorded as 0 (possibly not looked up yet): net may then leave it out and be an upper bound."
+          }
+        }
+      },
+      "History": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hours",
+          "points"
+        ],
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 336
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "time",
+                "interval_minutes",
+                "volume_lamports",
+                "volume_sol",
+                "sales",
+                "floor_all_in_lamports",
+                "floor_all_in_sol",
+                "listed"
+              ],
+              "properties": {
+                "time": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Start of the interval."
+                },
+                "interval_minutes": {
+                  "type": "integer",
+                  "enum": [
+                    10,
+                    60
+                  ]
+                },
+                "volume_lamports": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "volume_sol": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "sales": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "floor_all_in_lamports": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "description": "All-in buy-now floor; null when not recorded for the interval."
+                },
+                "floor_all_in_sol": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "listed": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Listings; null when not recorded for the interval."
+                }
+              }
+            }
+          }
+        }
+      },
+      "Nft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mint",
+          "name",
+          "image_url",
+          "url",
+          "collection",
+          "standard",
+          "attributes",
+          "rarity_rank",
+          "metadata_pending",
+          "listing",
+          "listing_known",
+          "last_sale",
+          "last_sale_known"
+        ],
+        "properties": {
+          "mint": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "The NFT's page on Volt; null when its collection is no longer in Volt's directory."
+          },
+          "collection": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "tracked"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tracked": {
+                "type": "boolean",
+                "description": "False when Volt no longer tracks the collection live: listing and rarity_rank are then null. When the collection is also gone from Volt's directory, id is Volt's internal key (which /collections/{id} answers with 404) and url is null."
+              }
+            }
+          },
+          "standard": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Trait type -> value."
+          },
+          "rarity_rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "metadata_pending": {
+            "type": "boolean"
+          },
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Listing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The current buyable listing; null when not listed (or unknown: see listing_known)."
+          },
+          "listing_known": {
+            "type": "boolean",
+            "description": "False when Volt does not track the collection live: listing is then null without meaning the NFT is not listed. An order-book read error answers 503."
+          },
+          "last_sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sale"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_sale_known": {
+            "type": "boolean",
+            "description": "False when Volt's sales archive did not answer: last_sale is then null without meaning the NFT never sold."
+          }
+        }
+      },
+      "WalletListingList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor",
+          "complete",
+          "index_state"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "collection",
+                "mint",
+                "name",
+                "image_url",
+                "url",
+                "marketplace",
+                "price_lamports",
+                "price_sol",
+                "currency",
+                "price_amount",
+                "listed_slot"
+              ],
+              "properties": {
+                "collection": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "mint": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "image_url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uri"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "marketplace": {
+                  "type": "string",
+                  "enum": [
+                    "magic_eden",
+                    "tensor",
+                    "orbis",
+                    "opensea",
+                    "other"
+                  ]
+                },
+                "price_lamports": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The listed price (before buyer fees); null when priced in a token."
+                },
+                "price_sol": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "currency": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "mint",
+                        "symbol",
+                        "decimals"
+                      ],
+                      "properties": {
+                        "mint": {
+                          "type": "string"
+                        },
+                        "symbol": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "decimals": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "price_amount": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The token amount in base units, for token-priced listings."
+                },
+                "listed_slot": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False while the wallet index is still building. A page can hold fewer rows than limit while next_cursor is set (Volt examines a bounded number of index entries per request); keep following next_cursor."
+          },
+          "index_state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "building"
+            ]
+          }
+        }
+      },
+      "WalletOfferList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor",
+          "complete",
+          "index_state"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "collection",
+                "id",
+                "marketplace",
+                "bid_type",
+                "scope",
+                "mint",
+                "price_lamports",
+                "price_sol",
+                "quantity",
+                "funding_account",
+                "funding_verified"
+              ],
+              "properties": {
+                "collection": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "marketplace": {
+                  "type": "string",
+                  "enum": [
+                    "magic_eden",
+                    "tensor",
+                    "other"
+                  ]
+                },
+                "bid_type": {
+                  "type": "string",
+                  "enum": [
+                    "direct",
+                    "pool"
+                  ]
+                },
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "collection",
+                    "mint",
+                    "trait"
+                  ]
+                },
+                "mint": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "For an offer on one NFT, its mint."
+                },
+                "price_lamports": {
+                  "type": "integer"
+                },
+                "price_sol": {
+                  "type": "number"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "funding_account": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "funding_verified": {
+                  "type": "boolean",
+                  "description": "As in /collections/{id}/bids: Volt holds current on-chain evidence that the offer can pay."
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False while the wallet index is still building. A page can hold fewer rows than limit while next_cursor is set (Volt examines a bounded number of index entries per request); keep following next_cursor."
+          },
+          "index_state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "building"
+            ]
+          }
+        }
+      },
+      "Sale": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "signature",
+          "instruction_index",
+          "collection",
+          "mint",
+          "url",
+          "marketplace",
+          "sale_type",
+          "side",
+          "price_lamports",
+          "price_sol",
+          "currency",
+          "price_amount",
+          "buyer",
+          "seller",
+          "block_time"
+        ],
+        "properties": {
+          "signature": {
+            "type": "string",
+            "description": "The Solana transaction signature."
+          },
+          "instruction_index": {
+            "type": "integer",
+            "description": "Which sale within the transaction (a transaction can hold several)."
+          },
+          "collection": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "mint": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The NFT's page on Volt."
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "magic_eden",
+              "tensor",
+              "opensea",
+              "orbis",
+              "phygitals",
+              "collector_crypt",
+              "other"
+            ]
+          },
+          "sale_type": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "pool"
+            ]
+          },
+          "side": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "buy",
+              "sell",
+              null
+            ],
+            "description": "buy: someone bought a listing. sell: someone sold into an offer or pool. null: not recorded (some older sales)."
+          },
+          "price_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Sale price in lamports. For token-priced sales, the SOL value at sale time (see currency and price_amount for the exact token amount)."
+          },
+          "price_sol": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "mint",
+                  "symbol",
+                  "decimals"
+                ],
+                "properties": {
+                  "mint": {
+                    "type": "string"
+                  },
+                  "symbol": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "decimals": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when the sale was priced in a token (e.g. USDC); null for SOL."
+          },
+          "price_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The exact token amount in base units, for token-priced sales."
+          },
+          "buyer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seller": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "block_time": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SaleList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor",
+          "complete"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sale"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TraitList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "traits_available",
+          "reason",
+          "index_state",
+          "traits"
+        ],
+        "properties": {
+          "traits_available": {
+            "type": "boolean",
+            "description": "False when Volt cannot serve this collection's traits right now (see reason); traits is then empty and means nothing."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "cold",
+              "stale",
+              "capped",
+              "not_indexed",
+              "too_large",
+              "unavailable",
+              null
+            ],
+            "description": "Why traits are not available: cold (the trait index is not kept in memory; it is rebuilt when the collection is opened on Volt), stale (the index needs a rebuild that has not started), capped or too_large (too many trait values or listings to serve), not_indexed (the index is not built yet), unavailable."
+          },
+          "index_state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "refreshing",
+              "building",
+              "not_indexed"
+            ]
+          },
+          "traits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "values"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "Trait type (e.g. Background)."
+                },
+                "values": {
+                  "type": "array",
+                  "description": "Values, most common first.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "value",
+                      "count",
+                      "listed",
+                      "floor_all_in_lamports",
+                      "floor_all_in_sol"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "NFTs with this value."
+                      },
+                      "listed": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Of those, listed for sale (SOL-priced listings)."
+                      },
+                      "floor_all_in_lamports": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 0,
+                        "description": "All-in price (with marketplace and royalty fees) of the listing with the lowest quoted price among this value's listed NFTs, as on the website. It can name a listing that /listings leaves out as not buyable right now. null when none is listed or that listing's details are momentarily missing."
+                      },
+                      "floor_all_in_sol": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CollectionList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor",
+          "complete"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Collection"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass as cursor for the next page; null on the last page."
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False when more items exist than this answer can deliver (for example a search with too many matches)."
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message",
+              "docs_url"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_parameter",
+                  "invalid_api_key",
+                  "not_found",
+                  "method_not_allowed",
+                  "rate_limited",
+                  "internal_error",
+                  "temporarily_unavailable",
+                  "traits_refreshing"
+                ],
+                "description": "Stable machine-readable code. New codes may be added; treat unknown ones like the HTTP status."
+              },
+              "message": {
+                "type": "string",
+                "description": "Human-readable explanation."
+              },
+              "docs_url": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          }
+        }
+      },
+      "Index": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "api_version",
+          "description",
+          "links"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "api_version": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "links": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "openapi",
+              "docs",
+              "status",
+              "api_keys",
+              "mcp"
+            ],
+            "properties": {
+              "openapi": {
+                "type": "string",
+                "format": "uri"
+              },
+              "docs": {
+                "type": "string",
+                "format": "uri"
+              },
+              "status": {
+                "type": "string",
+                "format": "uri"
+              },
+              "api_keys": {
+                "type": "string",
+                "format": "uri"
+              },
+              "mcp": {
+                "type": "string",
+                "format": "uri",
+                "description": "The read-only MCP server (Streamable HTTP): the same data as tools for AI agents."
+              }
+            }
+          }
+        }
+      },
+      "Status": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "api_version",
+          "status",
+          "indexed_slot",
+          "chain_slot",
+          "slot_lag",
+          "heartbeat_at",
+          "heartbeat_age_seconds"
+        ],
+        "properties": {
+          "api_version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "stale"
+            ],
+            "description": "`ok`: the index is current. `degraded`: it trails the chain. `stale`: the indexer's heartbeat is old; data may be minutes behind."
+          },
+          "indexed_slot": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Last Solana slot Volt has applied."
+          },
+          "chain_slot": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Latest Solana slot the indexer has seen."
+          },
+          "slot_lag": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "chain_slot minus indexed_slot (a slot is about 0.2 s)."
+          },
+          "heartbeat_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the indexer last reported."
+          },
+          "heartbeat_age_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Age of that report when this response was made (responses are cached for up to 5 s)."
+          }
+        }
+      }
+    }
+  }
+}
