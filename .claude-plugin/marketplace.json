@@ -1,0 +1,15 @@
+{
+  "name": "volt",
+  "owner": {
+    "name": "Volt",
+    "url": "https://www.volt3.io"
+  },
+  "description": "Volt Solana NFT market data: the read-only MCP server plus an Agent Skill on using it.",
+  "plugins": [
+    {
+      "name": "volt",
+      "source": "./",
+      "description": "Volt Solana NFT market data: the read-only MCP server plus an Agent Skill on using it."
+    }
+  ]
+}

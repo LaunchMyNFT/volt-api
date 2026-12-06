@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "volt": { "type": "http", "url": "https://api.volt3.io/mcp" }
+  }
+}
