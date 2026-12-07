@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07
+
+- `openapi.json` synced with the live document: real example responses for every operation except the wallet ones (which would single out a real wallet), the wallets tag now says a wallet's buys and sells are under sales, and the search rate limit is per IP address.
+
 ## 2026-12-06
 
 - REST API v1: collections (ranked list, search, summary, listings, traits, offers, sales, history), NFTs (detail, sales), sales across Volt, wallets (listings, offers, sales), status, OpenAPI 3.1 document.

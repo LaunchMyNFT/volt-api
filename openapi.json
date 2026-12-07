@@ -54,7 +54,7 @@
     },
     {
       "name": "wallets",
-      "description": "A wallet's listings, offers and sales."
+      "description": "A wallet's listings and offers (its buys and sells are under sales)."
     }
   ],
   "paths": {
@@ -73,6 +73,18 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Index"
+                },
+                "example": {
+                  "name": "Volt NFT marketplace read API",
+                  "api_version": "1",
+                  "description": "Read-only Solana NFT market data from Volt (https://www.volt3.io): collections, floors, listings, traits, offers, sales and wallets. No account needed; a free API key raises the limits.",
+                  "links": {
+                    "openapi": "https://api.volt3.io/v1/openapi.json",
+                    "docs": "https://www.volt3.io/developers",
+                    "status": "https://api.volt3.io/v1/status",
+                    "api_keys": "https://www.volt3.io/developers#keys",
+                    "mcp": "https://api.volt3.io/mcp"
+                  }
                 }
               }
             }
@@ -101,6 +113,15 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Status"
+                },
+                "example": {
+                  "api_version": "1",
+                  "status": "ok",
+                  "indexed_slot": 478341351,
+                  "chain_slot": 478341351,
+                  "slot_lag": 0,
+                  "heartbeat_at": "2026-12-06T21:56:41.000Z",
+                  "heartbeat_age_seconds": 6
                 }
               }
             }
@@ -181,6 +202,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CollectionList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "tomorrowland_winter",
+                      "name": "Tomorrowland: A Letter from the Universe",
+                      "image_url": "https://img.volt3.io/FZwv8qf8DmVOMAhi6ZKRJKg_VnrOSsptpuIyRyIQpmg/rs:fit:96:96/maf:1/mafr:96/aHR0cHM6Ly9pcGZzLmZpbGViYXNlLmlvL2lwZnMvYmFmeWJlaWR0dXl5aTJjbGh3bmJkYXJnaW9wMmR2ZWliZnNoM3ZsN3ZzNWltdXpqNnlrN2F4NTVmM3U.webp",
+                      "addresses": [
+                        "7WwfRCyBftGU5gcEfKnLzcnFQvq1CUEZafSDcqcC5PVk"
+                      ],
+                      "url": "https://www.volt3.io/c/tomorrowland_winter",
+                      "floor_all_in_lamports": 72760000000,
+                      "floor_all_in_sol": 72.76,
+                      "top_bid_lamports": 60000000000,
+                      "top_bid_sol": 60,
+                      "listed_count": 6,
+                      "change_24h": 0.0297,
+                      "volume_sol": {
+                        "1h": 0,
+                        "3h": 0,
+                        "6h": 65.255,
+                        "24h": 202.6775,
+                        "7d": 1553.4078,
+                        "30d": 4543.0817,
+                        "90d": 9205.277955,
+                        "all": 12866.255205
+                      },
+                      "sales": {
+                        "1h": 0,
+                        "3h": 0,
+                        "6h": 1,
+                        "24h": 3,
+                        "7d": 24,
+                        "30d": 75,
+                        "90d": 172,
+                        "all": 239
+                      }
+                    },
+                    {
+                      "id": "gainz",
+                      "name": "GAINZ",
+                      "image_url": "https://img.volt3.io/7d6l0G9X64Sll2AaxKthqVxjrFGAnNXNmmCX1eJS1RE/rs:fit:96:96/maf:1/mafr:96/aHR0cHM6Ly9wcm9kLXRlbnNvci1jcmVhdG9ycy1zMy5zMy51cy1lYXN0LTEuYW1hem9uYXdzLmNvbS9pbWFnZS85MWNkOTEwNy0xOWFjLTRlYTAtYWM1ZS05NTUwYzQ4Mjc5MzQ.webp",
+                      "addresses": [
+                        "6a5FuaxdKmhjm5GnTXPcJnqCqFftvho2E5Wo7N7diXtx"
+                      ],
+                      "url": "https://www.volt3.io/c/gainz",
+                      "floor_all_in_lamports": 1814300000,
+                      "floor_all_in_sol": 1.8143,
+                      "top_bid_lamports": 1501000000,
+                      "top_bid_sol": 1.501,
+                      "listed_count": 92,
+                      "change_24h": 0.4677,
+                      "volume_sol": {
+                        "1h": 0,
+                        "3h": 11.55933,
+                        "6h": 29.10573,
+                        "24h": 116.54948,
+                        "7d": 243.28106,
+                        "30d": 427.400769561,
+                        "90d": 617.593264261,
+                        "all": 834.687654261
+                      },
+                      "sales": {
+                        "1h": 0,
+                        "3h": 6,
+                        "6h": 10,
+                        "24h": 55,
+                        "7d": 121,
+                        "30d": 218,
+                        "90d": 363,
+                        "all": 461
+                      }
+                    }
+                  ],
+                  "next_cursor": "eyJ2IjoxLCJyIjoiL3YxL2NvbGxlY3Rpb25zIFtbXCJpbmNsdWRlX3J3YVwiLFwiZmFsc2VcIl0sW1wid2luZG93XCIsXCIyNGhcIl1dIiwicCI6eyJvIjoyfX0.VVy3JbxgoAe7dC3npG-29j",
+                  "complete": true
                 }
               }
             }
@@ -229,6 +326,45 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CollectionDetail"
+                },
+                "example": {
+                  "id": "mad-lads-j1s9",
+                  "name": "Mad Lads",
+                  "image_url": "https://img.volt3.io/iLxXRFitVL8t7vxpROWh2mIdOhkqrbqMOIry-16tnv0/rs:fit:96:96/maf:1/mafr:96/aHR0cHM6Ly9wcm9kLXRlbnNvci1jcmVhdG9ycy1zMy5zMy51cy1lYXN0LTEuYW1hem9uYXdzLmNvbS9pbWFnZS01OWM3YmNmMi1iY2IzLTRjZDMtOTMwMS02OGVlNmE0NzQ5MjY.webp",
+                  "addresses": [
+                    "J1S9H3QjnRtBbbuD4HjPV6RpRhwuk4zKbxsnCHuTgh9w"
+                  ],
+                  "url": "https://www.volt3.io/c/mad-lads-j1s9",
+                  "floor_all_in_lamports": 9547167600,
+                  "floor_all_in_sol": 9.5471676,
+                  "top_bid_lamports": 9211000000,
+                  "top_bid_sol": 9.211,
+                  "listed_count": 258,
+                  "change_24h": -0.5589,
+                  "volume_sol": {
+                    "1h": 0,
+                    "3h": 0,
+                    "6h": 0,
+                    "24h": 65.93822,
+                    "7d": 664.327391356,
+                    "30d": 2709.056512842,
+                    "90d": 11234.288833593,
+                    "all": 18135.991820592
+                  },
+                  "sales": {
+                    "1h": 0,
+                    "3h": 0,
+                    "6h": 0,
+                    "24h": 6,
+                    "7d": 69,
+                    "30d": 306,
+                    "90d": 1185,
+                    "all": 1979
+                  },
+                  "book_state": "live",
+                  "index_state": "ready",
+                  "supply": null,
+                  "updated_at": "2026-12-06T21:54:00.000Z"
                 }
               }
             }
@@ -357,6 +493,80 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListingList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "mint": "GzqH7xJy6rAX3b1FY3M14dE2SGh8rvaK5X2KgaMoXXXN",
+                      "name": "Mad Lads #2273",
+                      "image_url": "https://img.volt3.io/nD2weqlyFAJ-5BU0NOpyZYTw41yyzvsNICguU0AjP8g/rs:fit:320:320/maf:1/mafr:96/aHR0cHM6Ly9tYWRsYWRzLnMzLnVzLXdlc3QtMi5hbWF6b25hd3MuY29tL2ltYWdlcy8yMjczLnBuZw.webp",
+                      "url": "https://www.volt3.io/c/mad-lads-j1s9/GzqH7xJy6rAX3b1FY3M14dE2SGh8rvaK5X2KgaMoXXXN",
+                      "marketplace": "magic_eden",
+                      "listing_type": "direct",
+                      "seller": "7xTxgrNDAHymD4fXyW7ps9WJhHfhNyPiW4gNr9CpuNup",
+                      "price_lamports": 8989800000,
+                      "price_sol": 8.9898,
+                      "all_in_lamports": 9547167600,
+                      "all_in_sol": 9.5471676,
+                      "currency": null,
+                      "price_amount": null,
+                      "all_in_amount": null,
+                      "fees": {
+                        "royalty_bps": 420,
+                        "taker_fee_bps": 200,
+                        "lp_fee_bps": 0
+                      },
+                      "listed_slot": 477614740,
+                      "rarity_rank": 6382,
+                      "attributes": {
+                        "Background": "Violet",
+                        "Clothing": "Tuxedo",
+                        "Expression": "Android",
+                        "Eyes": "Android",
+                        "Gender": "Male",
+                        "Hair": "Samurai",
+                        "Type": "Android"
+                      },
+                      "standard": "ProgrammableNFT",
+                      "metadata_pending": false
+                    },
+                    {
+                      "mint": "GHjgks12HKKNR5zsmMt8P8ZRhPJx8gdacZAZzqz4WTph",
+                      "name": "Mad Lads #7139",
+                      "image_url": "https://img.volt3.io/sNlxl7K4eY1UKoIdW3UrSFRSMrMvyWeO-0ilWFeQ7gA/rs:fit:320:320/maf:1/mafr:96/aHR0cHM6Ly9tYWRsYWRzLnMzLnVzLXdlc3QtMi5hbWF6b25hd3MuY29tL2ltYWdlcy83MTM5LnBuZw.webp",
+                      "url": "https://www.volt3.io/c/mad-lads-j1s9/GHjgks12HKKNR5zsmMt8P8ZRhPJx8gdacZAZzqz4WTph",
+                      "marketplace": "magic_eden",
+                      "listing_type": "direct",
+                      "seller": "Rj7pom1kMkC2vXkTsCxh4iVfzYh3x9Jmv7nFDdSDaZ5",
+                      "price_lamports": 9026700000,
+                      "price_sol": 9.0267,
+                      "all_in_lamports": 9586355400,
+                      "all_in_sol": 9.5863554,
+                      "currency": null,
+                      "price_amount": null,
+                      "all_in_amount": null,
+                      "fees": {
+                        "royalty_bps": 420,
+                        "taker_fee_bps": 200,
+                        "lp_fee_bps": 0
+                      },
+                      "listed_slot": 477292704,
+                      "rarity_rank": 7565,
+                      "attributes": {
+                        "Background": "Yellow",
+                        "Clothing": "Solana Windsor",
+                        "Expression": "Serious",
+                        "Eyes": "Brown",
+                        "Gender": "Male",
+                        "Hat": "Beanie",
+                        "Type": "Light"
+                      },
+                      "standard": "ProgrammableNFT",
+                      "metadata_pending": false
+                    }
+                  ],
+                  "next_cursor": "eyJ2IjoxLCJyIjoiL3YxL2NvbGxlY3Rpb25zL3tpZH0vbGlzdGluZ3MgW1tcImlkXCIsXCJhdXRvOkoxUzlIM1FqblJ0QmJidURcIl0sW1wibWFya2V0cGxhY2VcIixbXV0sW1wibWF4X3ByaWNlX3NvbFwiLFwiXCJdLFtcIm1pbl9wcmljZV9zb2xcIixcIlwiXSxbXCJzb3J0XCIsXCJwcmljZV9hc2NcIl1dIiwicCI6eyJzIjp7InNjb3JlIjo5MDI2NzAwMDAwLCJtaW50IjoiR0hqZ2tzMTJIS0tOUjV6c21NdDhQOFpSaFBKeDhnZGFjWkFaenF6NFdUcGgifSwidCI6bnVsbCwic2QiOmZhbHNlLCJ0ZCI6dHJ1ZSwiciI6NjEuNTM3Mzk2MjA5NzY1NjQ2LCJhdCI6MTc5NjU5NDIwODY1N319.thIJGAo-NxppsfMIiccagN",
+                  "complete": true
                 }
               }
             }
@@ -408,6 +618,93 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BidList"
+                },
+                "example": {
+                  "collection_bids": [
+                    {
+                      "id": "CQ2LDMUKQXkMvsZavCeMyLCzGVKMmKxEjwx9YCs39Dj7",
+                      "kind": "collection",
+                      "marketplace": "tensor",
+                      "bid_type": "direct",
+                      "price_lamports": 9211000000,
+                      "price_sol": 9.211,
+                      "net_lamports": 8566230000,
+                      "net_sol": 8.56623,
+                      "quantity": 1,
+                      "bidder": "4SpXjNWxaZFduiHQDm7sMGxbHxfermdHShbjoMvu7Wsd",
+                      "funding_account": null,
+                      "funding_verified": true,
+                      "traits": null
+                    },
+                    {
+                      "id": "5S9LFcm7YLXdtVPH8EQ4pj711ya3taUUWJKm87ZK2paM",
+                      "kind": "collection",
+                      "marketplace": "tensor",
+                      "bid_type": "direct",
+                      "price_lamports": 9210000000,
+                      "price_sol": 9.21,
+                      "net_lamports": 8565300000,
+                      "net_sol": 8.5653,
+                      "quantity": 1,
+                      "bidder": "3jkFzqRo32z5dqi25LdszqYJNnphPhYsSr4zW88Quxy8",
+                      "funding_account": null,
+                      "funding_verified": true,
+                      "traits": null
+                    }
+                  ],
+                  "trait_bids": [
+                    {
+                      "id": "A43gHMXJpLDyRWDpQHU1eN99tcPBjFJs7YBieJgYvk3p",
+                      "kind": "trait",
+                      "marketplace": "magic_eden",
+                      "bid_type": "pool",
+                      "price_lamports": 40012800000,
+                      "price_sol": 40.0128,
+                      "net_lamports": 37345280000,
+                      "net_sol": 37.34528,
+                      "quantity": 1,
+                      "bidder": "5W5ga26mXmEWfP9X5jFNzEmBvSLLZoiWeGtjkfAVHPDt",
+                      "funding_account": "6Lc9HZj5w8nSdKCW2m49Mio1nnSmjNMPBqdZeWNqp3VR",
+                      "funding_verified": true,
+                      "traits": [
+                        {
+                          "type": "Clothing",
+                          "value": "Bloody Dapper Coat"
+                        },
+                        {
+                          "type": "Eyes",
+                          "value": "Purple"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "5AYGho3qCwM6Lh1JzCi6AddsUbNPE1LtVpSUT97VB2PV",
+                      "kind": "trait",
+                      "marketplace": "magic_eden",
+                      "bid_type": "pool",
+                      "price_lamports": 39304240000,
+                      "price_sol": 39.30424,
+                      "net_lamports": 36683957333,
+                      "net_sol": 36.683957333,
+                      "quantity": 1,
+                      "bidder": "4RQxcfUozzUndCqwjeoLLD8CPGPjscd9JhiA86QH8bNY",
+                      "funding_account": "55uSVRd1dK9Qai8QknSPG6c2v7oD84GPdLFmyBz9hBCp",
+                      "funding_verified": true,
+                      "traits": [
+                        {
+                          "type": "Type",
+                          "value": "Skull"
+                        }
+                      ]
+                    }
+                  ],
+                  "complete": false,
+                  "incomplete_sources": [
+                    "magic_eden_pools",
+                    "magic_eden_trait_pools"
+                  ],
+                  "truncated": true,
+                  "net_includes_royalty": true
                 }
               }
             }
@@ -471,6 +768,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/History"
+                },
+                "example": {
+                  "hours": 168,
+                  "points": [
+                    {
+                      "time": "2026-11-29T22:00:00.000Z",
+                      "interval_minutes": 60,
+                      "volume_lamports": 0,
+                      "volume_sol": 0,
+                      "sales": 0,
+                      "floor_all_in_lamports": 9645615000,
+                      "floor_all_in_sol": 9.645615,
+                      "listed": 251
+                    },
+                    {
+                      "time": "2026-11-29T23:00:00.000Z",
+                      "interval_minutes": 60,
+                      "volume_lamports": 0,
+                      "volume_sol": 0,
+                      "sales": 0,
+                      "floor_all_in_lamports": 9645615000,
+                      "floor_all_in_sol": 9.645615,
+                      "listed": 251
+                    },
+                    {
+                      "time": "2026-12-06T21:40:00.000Z",
+                      "interval_minutes": 10,
+                      "volume_lamports": 0,
+                      "volume_sol": 0,
+                      "sales": 0,
+                      "floor_all_in_lamports": 9549397799,
+                      "floor_all_in_sol": 9.549397799,
+                      "listed": 258
+                    },
+                    {
+                      "time": "2026-12-06T21:50:00.000Z",
+                      "interval_minutes": 10,
+                      "volume_lamports": 0,
+                      "volume_sol": 0,
+                      "sales": 0,
+                      "floor_all_in_lamports": 9547167600,
+                      "floor_all_in_sol": 9.5471676,
+                      "listed": 258
+                    }
+                  ]
                 }
               }
             }
@@ -543,6 +885,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SaleList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "signature": "2M4C9VZ9uA742ic3jS8pf2eucjnwr6GFBwZUK7wPQhKnZpBTcoQh9Mx9qF7bxcZwhWyMLf9Pfu91oHsVbGN42yDz",
+                      "instruction_index": 2,
+                      "collection": {
+                        "id": "mad-lads-j1s9",
+                        "name": "Mad Lads"
+                      },
+                      "mint": "5QqeXqNjsq87P6Lp5UjdQKczEwHvY3VNV6Nchs9X8MHk",
+                      "url": "https://www.volt3.io/c/mad-lads-j1s9/5QqeXqNjsq87P6Lp5UjdQKczEwHvY3VNV6Nchs9X8MHk",
+                      "marketplace": "magic_eden",
+                      "sale_type": "direct",
+                      "side": "buy",
+                      "price_lamports": 9299000000,
+                      "price_sol": 9.299,
+                      "currency": null,
+                      "price_amount": null,
+                      "buyer": "CJ8PTXxGdSvV78PCSxpSRn43abRi8gyykWRf1mC2Xbm3",
+                      "seller": "EVquz5tTB2wPZDPACSXb69ytsZY26VWZ12kg4Vq1uert",
+                      "block_time": "2026-12-06T13:04:29.000Z"
+                    },
+                    {
+                      "signature": "3StVdm6kj6nUzkpzp4JyaPjdMKeXv5mHzvuz6Re6F38vpnS8Tif2CoisvkC41kV8feS9NxP8WbVCHas3Gpo5uMyc",
+                      "instruction_index": 2,
+                      "collection": {
+                        "id": "mad-lads-j1s9",
+                        "name": "Mad Lads"
+                      },
+                      "mint": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                      "url": "https://www.volt3.io/c/mad-lads-j1s9/7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                      "marketplace": "magic_eden",
+                      "sale_type": "direct",
+                      "side": "buy",
+                      "price_lamports": 8700000000,
+                      "price_sol": 8.7,
+                      "currency": null,
+                      "price_amount": null,
+                      "buyer": "6eVNmhVHFmSZSNDqVCC2wJWAxQH2HKTNSWzwP9RxG1tq",
+                      "seller": "7W8x9B93Ai2WtZViKooEvz8hMNbWvxjs6bZP7pJ1xrAH",
+                      "block_time": "2026-12-06T10:31:20.000Z"
+                    }
+                  ],
+                  "next_cursor": "eyJ2IjoxLCJyIjoiL3YxL2NvbGxlY3Rpb25zL3tpZH0vc2FsZXMgW1tcImNvbGxcIixcImF1dG86SjFTOUgzUWpuUnRCYmJ1RFwiXV0iLCJwIjp7InUiOiIxNzk2NTUzMDgwMDAwMDAwIiwicyI6IjNTdFZkbTZrajZuVXprcHpwNEp5YVBqZE1LZVh2NW1IenZ1ejZSZTZGMzh2cG5TOFRpZjJDb2lzdmtDNDFrVjhmZVM5TnhQOFdiVkNIYXMzR3BvNXVNeWMiLCJpIjoyfX0.wNmLU5fp15nE9Duc-6MgR_",
+                  "complete": true
                 }
               }
             }
@@ -594,6 +982,65 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TraitList"
+                },
+                "example": {
+                  "traits_available": true,
+                  "reason": null,
+                  "index_state": "ready",
+                  "traits": [
+                    {
+                      "type": "Back",
+                      "values": [
+                        {
+                          "value": "Backpack",
+                          "count": 266,
+                          "listed": 4,
+                          "floor_all_in_lamports": 9821376000,
+                          "floor_all_in_sol": 9.821376
+                        },
+                        {
+                          "value": "Red Katana",
+                          "count": 35,
+                          "listed": 0,
+                          "floor_all_in_lamports": null,
+                          "floor_all_in_sol": null
+                        },
+                        {
+                          "value": "Yellow Katana",
+                          "count": 28,
+                          "listed": 1,
+                          "floor_all_in_lamports": 95580000000,
+                          "floor_all_in_sol": 95.58
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Background",
+                      "values": [
+                        {
+                          "value": "Red",
+                          "count": 1029,
+                          "listed": 27,
+                          "floor_all_in_lamports": 11088080000,
+                          "floor_all_in_sol": 11.08808
+                        },
+                        {
+                          "value": "Green",
+                          "count": 1017,
+                          "listed": 25,
+                          "floor_all_in_lamports": 9823500000,
+                          "floor_all_in_sol": 9.8235
+                        },
+                        {
+                          "value": "Purple",
+                          "count": 1013,
+                          "listed": 32,
+                          "floor_all_in_lamports": 9587523600,
+                          "floor_all_in_sol": 9.5875236
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             }
@@ -623,7 +1070,7 @@
         ],
         "operationId": "searchCollections",
         "summary": "Find collections by name or address",
-        "description": "Collections whose name or Volt id contains the query (case-insensitive), or whose on-chain collection address equals it. Names and ids match anywhere; internal ids (with a colon) only exactly. Exact and prefix matches come first, then by 24h volume. Use it to turn a collection name into its id. Limited to about 60 searches per minute per address.",
+        "description": "Collections whose name or Volt id contains the query (case-insensitive), or whose on-chain collection address equals it. Names and ids match anywhere; internal ids (with a colon) only exactly. Exact and prefix matches come first, then by 24h volume. Use it to turn a collection name into its id. Limited to about 60 searches per minute per IP address.",
         "parameters": [
           {
             "name": "q",
@@ -657,6 +1104,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CollectionList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "mad-lads-j1s9",
+                      "name": "Mad Lads",
+                      "image_url": "https://img.volt3.io/iLxXRFitVL8t7vxpROWh2mIdOhkqrbqMOIry-16tnv0/rs:fit:96:96/maf:1/mafr:96/aHR0cHM6Ly9wcm9kLXRlbnNvci1jcmVhdG9ycy1zMy5zMy51cy1lYXN0LTEuYW1hem9uYXdzLmNvbS9pbWFnZS01OWM3YmNmMi1iY2IzLTRjZDMtOTMwMS02OGVlNmE0NzQ5MjY.webp",
+                      "addresses": [
+                        "J1S9H3QjnRtBbbuD4HjPV6RpRhwuk4zKbxsnCHuTgh9w"
+                      ],
+                      "url": "https://www.volt3.io/c/mad-lads-j1s9",
+                      "floor_all_in_lamports": 9547167600,
+                      "floor_all_in_sol": 9.5471676,
+                      "top_bid_lamports": 9211000000,
+                      "top_bid_sol": 9.211,
+                      "listed_count": 258,
+                      "change_24h": -0.5589,
+                      "volume_sol": {
+                        "1h": 0,
+                        "3h": 0,
+                        "6h": 0,
+                        "24h": 65.93822,
+                        "7d": 664.327391356,
+                        "30d": 2709.056512842,
+                        "90d": 11234.288833593,
+                        "all": 18135.991820592
+                      },
+                      "sales": {
+                        "1h": 0,
+                        "3h": 0,
+                        "6h": 0,
+                        "24h": 6,
+                        "7d": 69,
+                        "30d": 306,
+                        "90d": 1185,
+                        "all": 1979
+                      }
+                    }
+                  ],
+                  "next_cursor": null,
+                  "complete": true
                 }
               }
             }
@@ -724,6 +1212,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SaleList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "signature": "LTh4GLs34AgYAaworYDNV2687Ju2V2Djv2hzAr5QBZweTCSWwt9GVkGziotPZKcHpNu9zwnUnFd6yAdkm5KcdsC",
+                      "instruction_index": 0,
+                      "collection": {
+                        "id": "auto-2qa62zqoytj3tl4b",
+                        "name": "Mudwater Cards"
+                      },
+                      "mint": "8FnWmRah5M1ZKdwEypgJpxmwRrBTFgU9UtUu1QK5mfsP",
+                      "url": "https://www.volt3.io/c/auto-2qa62zqoytj3tl4b/8FnWmRah5M1ZKdwEypgJpxmwRrBTFgU9UtUu1QK5mfsP",
+                      "marketplace": "opensea",
+                      "sale_type": "direct",
+                      "side": "buy",
+                      "price_lamports": 19000000,
+                      "price_sol": 0.019,
+                      "currency": null,
+                      "price_amount": null,
+                      "buyer": "9asioX1AWQJ2emdUuyBeKu3xGT47TpRgsrH65FcihL8T",
+                      "seller": "Nn8f8jhUsoHDbc9Sw4hR3BkYHyQFScnha8t2mbZ8ZE2",
+                      "block_time": "2026-12-06T21:56:45.000Z"
+                    },
+                    {
+                      "signature": "bDGLJvEZzC8XNqpAqZe1k7gbjaeYt9R3L7kNastHfFcmC7fGDb2svcxeFU8SLUEHvMDBzSAxqFybChr6PiKkYUG",
+                      "instruction_index": 0,
+                      "collection": {
+                        "id": "2026-mlb-base-series-icons",
+                        "name": "2026 MLB Base Series ICONs"
+                      },
+                      "mint": "2RGGTXXDTWgmrKXoCQB8CscvtYZZKphpvjUe7ocRXeAk",
+                      "url": "https://www.volt3.io/c/2026-mlb-base-series-icons/2RGGTXXDTWgmrKXoCQB8CscvtYZZKphpvjUe7ocRXeAk",
+                      "marketplace": "opensea",
+                      "sale_type": "direct",
+                      "side": "buy",
+                      "price_lamports": 12080000,
+                      "price_sol": 0.01208,
+                      "currency": null,
+                      "price_amount": null,
+                      "buyer": "99UgF7Tt4HPDpJ7mK63kvucts21mhymgWkzu1EjsLjAy",
+                      "seller": "23s3viV4KoEFs6wzUzfQbq6jQE6G7MvXoYPwRZybU65b",
+                      "block_time": "2026-12-06T21:56:35.000Z"
+                    }
+                  ],
+                  "next_cursor": "eyJ2IjoxLCJyIjoiL3YxL3NhbGVzIFtbXCJpbmNsdWRlX3J3YVwiLFwiZmFsc2VcIl1dIiwicCI6eyJ1IjoiMTc5NjU5NDE5NTAwMDAwMCIsInMiOiJiREdMSnZFWnpDOFhOcXBBcVplMWs3Z2JqYWVZdDlSM0w3a05hc3RIZkZjbUM3ZkdEYjJzdmN4ZUZVOFNMVUVIdk1EQnpTQXhxRnliQ2hyNlBpS2tZVUciLCJpIjowfX0.WQ3pKY9nY6lhk1l4N7aLMx",
+                  "complete": true
                 }
               }
             }
@@ -772,6 +1306,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Nft"
+                },
+                "example": {
+                  "mint": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                  "name": "Mad Lads #3517",
+                  "image_url": "https://img.volt3.io/bhT6t0_zOSurx-hPU9UVPZhGfTlw03UfryJOtRLiL2U/rs:fit:640:640/maf:1/mafr:96/aHR0cHM6Ly9tYWRsYWRzLnMzLnVzLXdlc3QtMi5hbWF6b25hd3MuY29tL2ltYWdlcy8zNTE3LnBuZw.webp",
+                  "url": "https://www.volt3.io/c/mad-lads-j1s9/7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                  "collection": {
+                    "id": "mad-lads-j1s9",
+                    "name": "Mad Lads",
+                    "tracked": true
+                  },
+                  "standard": "ProgrammableNFT",
+                  "attributes": {
+                    "Background": "Yellow",
+                    "Clothing": "Tattoo Lads Jersey",
+                    "Expression": "Smile",
+                    "Eyes": "Snake",
+                    "Gender": "Male",
+                    "Hat": "Beret",
+                    "Type": "Dark"
+                  },
+                  "rarity_rank": 5083,
+                  "metadata_pending": false,
+                  "listing": null,
+                  "listing_known": true,
+                  "last_sale": {
+                    "signature": "3StVdm6kj6nUzkpzp4JyaPjdMKeXv5mHzvuz6Re6F38vpnS8Tif2CoisvkC41kV8feS9NxP8WbVCHas3Gpo5uMyc",
+                    "instruction_index": 2,
+                    "collection": {
+                      "id": "mad-lads-j1s9",
+                      "name": "Mad Lads"
+                    },
+                    "mint": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                    "url": "https://www.volt3.io/c/mad-lads-j1s9/7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                    "marketplace": "magic_eden",
+                    "sale_type": "direct",
+                    "side": "buy",
+                    "price_lamports": 8700000000,
+                    "price_sol": 8.7,
+                    "currency": null,
+                    "price_amount": null,
+                    "buyer": "6eVNmhVHFmSZSNDqVCC2wJWAxQH2HKTNSWzwP9RxG1tq",
+                    "seller": "7W8x9B93Ai2WtZViKooEvz8hMNbWvxjs6bZP7pJ1xrAH",
+                    "block_time": "2026-12-06T10:31:20.000Z"
+                  },
+                  "last_sale_known": true
                 }
               }
             }
@@ -844,6 +1424,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SaleList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "signature": "3StVdm6kj6nUzkpzp4JyaPjdMKeXv5mHzvuz6Re6F38vpnS8Tif2CoisvkC41kV8feS9NxP8WbVCHas3Gpo5uMyc",
+                      "instruction_index": 2,
+                      "collection": {
+                        "id": "mad-lads-j1s9",
+                        "name": "Mad Lads"
+                      },
+                      "mint": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                      "url": "https://www.volt3.io/c/mad-lads-j1s9/7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                      "marketplace": "magic_eden",
+                      "sale_type": "direct",
+                      "side": "buy",
+                      "price_lamports": 8700000000,
+                      "price_sol": 8.7,
+                      "currency": null,
+                      "price_amount": null,
+                      "buyer": "6eVNmhVHFmSZSNDqVCC2wJWAxQH2HKTNSWzwP9RxG1tq",
+                      "seller": "7W8x9B93Ai2WtZViKooEvz8hMNbWvxjs6bZP7pJ1xrAH",
+                      "block_time": "2026-12-06T10:31:20.000Z"
+                    },
+                    {
+                      "signature": "46obbpG7H2Hz4YdN9noGDk8nb9qHwK6maddtsxNM9NqkzBEGaddBNx8LY39G5ouwKvcS223uTGD73AW7K1hWKVR6",
+                      "instruction_index": 1,
+                      "collection": {
+                        "id": "mad-lads-j1s9",
+                        "name": "Mad Lads"
+                      },
+                      "mint": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                      "url": "https://www.volt3.io/c/mad-lads-j1s9/7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                      "marketplace": "magic_eden",
+                      "sale_type": "pool",
+                      "side": "sell",
+                      "price_lamports": 7919200000,
+                      "price_sol": 7.9192,
+                      "currency": null,
+                      "price_amount": null,
+                      "buyer": "7W8x9B93Ai2WtZViKooEvz8hMNbWvxjs6bZP7pJ1xrAH",
+                      "seller": "Bii1GNFCkWXQJAZX47jY94AJxD9H1KAZ6Ewj5A1knv4n",
+                      "block_time": "2026-10-17T13:48:45.000Z"
+                    }
+                  ],
+                  "next_cursor": "eyJ2IjoxLCJyIjoiL3YxL25mdHMve21pbnR9L3NhbGVzIFtbXCJtaW50XCIsXCI3ZWc4OGlXWFppU0FOTFhhaERtQnVMQnR4b29tSGNyc3Y3M01DTkNISFdFY1wiXV0iLCJwIjp7InUiOiIxNzkyMjQ0OTI1MDAwMDAwIiwicyI6IjQ2b2JicEc3SDJIejRZZE45bm9HRGs4bmI5cUh3SzZtYWRkdHN4Tk05TnFrekJFR2FkZEJOeDhMWTM5RzVvdXdLdmNTMjIzdVRHRDczQVc3SzFoV0tWUjYiLCJpIjoxfX0.2KbtteDwWOL8ziRYyXmj1D",
+                  "complete": true
                 }
               }
             }
