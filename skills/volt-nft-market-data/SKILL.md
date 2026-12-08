@@ -24,6 +24,7 @@ Most tools take a collection `id`. Get it from `search_collections` (a name frag
 | What sold recently? | `get_collection_sales`, or `get_recent_sales` across Volt |
 | One NFT by its mint address | `get_nft`, then `get_nft_sales` for its sale history |
 | What is a wallet doing? | `get_wallet_sales`, `get_wallet_listings`, `get_wallet_offers` |
+| Which NFTs does a wallet hold? Does it hold one of these collections? | `get_wallet_nfts` (`collections`: on-chain collection addresses, not Volt ids) |
 | Hottest collections right now | `list_top_collections` (`window` 1h, 3h, 6h or 24h) |
 | Is the data current? | `get_status` |
 
@@ -42,7 +43,8 @@ Most tools take a collection `id`. Get it from `search_collections` (a name frag
 - `funding_verified: false` on an offer means unverified, not unfunded.
 - A floor or a top offer is not a guaranteed sale price: thin collections move fast, and one listing can set the floor.
 - `traits_available: false` comes with a `reason` (the collection is not tracked live, or has too many values): explain it instead of saying there are no traits.
-- A tool error that starts with `temporarily_unavailable` is worth one retry; `not_found` means the id or mint is unknown to Volt; `invalid_parameter` means fix the arguments.
+- `get_wallet_nfts` includes MPL Core assets only today: Token Metadata, Token-2022 and compressed NFTs are absent from it whatever the wallet holds, so say which standards the answer covers. With `complete: true`, a `counts.total` of 0 on a call filtered to some collections means the wallet held none of them at the reported slot; with `complete: false`, absence is unknown. That slot is in the past: holdings must be checked again on-chain before anything is granted on them.
+- A tool error that starts with `temporarily_unavailable` is worth one retry; `index_unavailable` means the holdings index is being rebuilt, so try again shortly; `not_found` means the id or mint is unknown to Volt; `invalid_parameter` means fix the arguments.
 
 ## Safety
 

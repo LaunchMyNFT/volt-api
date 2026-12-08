@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08
+
+- REST: `GET /v1/wallets/{address}/nfts`, the NFTs a wallet holds, optionally only those of the collections you list, with a count per collection and a `coverage` object that says which NFT standards the answer includes and which slot it describes. MPL Core assets only for now. New error code `index_unavailable` (503 while the holdings index is being rebuilt).
+- MCP: tool `get_wallet_nfts` over the same data (server version 1.1.0).
+- Agent Skill: when to use `get_wallet_nfts` and how to read its answers.
+- `openapi.json` synced with the live document.
+
 ## 2026-12-07
 
 - `openapi.json` synced with the live document: real example responses for every operation except the wallet ones (which would single out a real wallet), the wallets tag now says a wallet's buys and sells are under sales, and the search rate limit is per IP address.

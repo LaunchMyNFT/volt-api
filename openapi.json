@@ -1706,6 +1706,83 @@
         }
       }
     },
+    "/wallets/{address}/nfts": {
+      "get": {
+        "tags": [
+          "wallets"
+        ],
+        "operationId": "listWalletNfts",
+        "summary": "The NFTs a wallet holds",
+        "description": "The NFTs this wallet holds, from Volt's on-disk index of NFT state, optionally only those of the collections you list. Only MPL Core assets are served today: coverage.standards says what an answer includes. Rows are NFTs that are not burnt and whose holder is confirmed, ordered by collection address, then mint, as raw bytes (stable for paging, not alphabetical). To learn that a wallet holds none of some collections, use one response: ask with collections and read complete true with counts.total 0 (a single collection's count of 0 says it for that collection only). Each page is its own snapshot, so paging to the end proves nothing about absence. Holdings are as of coverage.published_through, a past slot: check them again on-chain before granting anything on them. Answers 503 index_unavailable while the index is being rebuilt.",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "A Solana wallet address. A program-owned vault shows what it holds, as itself.",
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            }
+          },
+          {
+            "name": "collections",
+            "in": "query",
+            "required": false,
+            "description": "Only NFTs of these collections: 1 to 50 on-chain collection addresses (MPL Core collection accounts), comma-separated, each once. A Volt collection id is not accepted here; a tracked collection's address is in addresses of /collections/{id}.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (same address and collections only).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletNftList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
     "/openapi.json": {
       "get": {
         "tags": [
@@ -3104,6 +3181,302 @@
           }
         }
       },
+      "WalletNftList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor",
+          "counts",
+          "complete",
+          "incomplete_reasons",
+          "coverage"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletNft"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counts": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "total",
+              "collections",
+              "collections_truncated"
+            ],
+            "description": "What the index holds for this request, on the first page only (null on later pages), and null when the wallet holds more than 100,000 matching NFTs. A null here says nothing about any collection: ask with collections. Unsettled NFTs are not counted.",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Matching NFTs across all pages."
+              },
+              "collections": {
+                "type": "array",
+                "description": "With collections: one entry per requested collection in the order requested, zeros included. Without: the wallet's collections, largest first, at most 500; assets without a collection are one entry with collection null.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "collection",
+                    "count"
+                  ],
+                  "properties": {
+                    "collection": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 32,
+                      "maxLength": 44
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "collections_truncated": {
+                "type": "boolean",
+                "description": "The wallet holds NFTs in more collections than listed. A collection that is not listed is then unknown, not zero."
+              }
+            }
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when this answer is everything the index can establish for the served standards at coverage.published_through. When false (incomplete_reasons says why), absence is unknown, and after a gap a row can be out of date too."
+          },
+          "incomplete_reasons": {
+            "type": "array",
+            "description": "Why complete is false: gaps (a slot range was not captured, coverage.gaps), unsettled (coverage.unsettled lists NFTs that may belong here), refreshing (a new baseline is being applied, so answers at the same slot can still change), pagination_unavailable (more rows exist but this server cannot issue cursors).",
+            "items": {
+              "type": "string",
+              "enum": [
+                "gaps",
+                "unsettled",
+                "refreshing",
+                "pagination_unavailable"
+              ]
+            }
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/NftCoverage"
+          }
+        }
+      },
+      "WalletNft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mint",
+          "standard",
+          "collection"
+        ],
+        "properties": {
+          "mint": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 44,
+            "description": "The NFT's address. For MPL Core this is the asset account, which is also the account that holds it (there is no token account)."
+          },
+          "standard": {
+            "type": "string",
+            "enum": [
+              "core"
+            ]
+          },
+          "collection": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 32,
+            "maxLength": 44,
+            "description": "The on-chain collection address the asset names, or null for an asset without one. Usable as the id of /collections/{id} when Volt tracks the collection."
+          }
+        }
+      },
+      "NftCoverage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "published_through",
+          "captured_through",
+          "standards",
+          "gaps",
+          "gaps_truncated",
+          "unsettled",
+          "unsettled_truncated"
+        ],
+        "properties": {
+          "published_through": {
+            "type": "integer",
+            "description": "The slot this answer describes: the index has applied everything it captured up to this slot. It is in the past; /status has the chain's slot and the indexer's heartbeat age to compare with."
+          },
+          "captured_through": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The newest slot captured to disk; the difference is how far the index is behind its own log."
+          },
+          "standards": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "core",
+              "token_metadata",
+              "token_2022",
+              "compressed"
+            ],
+            "description": "Which NFT standards this answer includes. A standard that is not served is absent from data and counts, whatever the wallet holds.",
+            "properties": {
+              "core": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "served",
+                  "baseline_slot",
+                  "refreshing"
+                ],
+                "properties": {
+                  "served": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "baseline_slot": {
+                    "type": "integer",
+                    "description": "The slot of the full scan of the chain this standard's index starts from; every asset that existed then is in it."
+                  },
+                  "refreshing": {
+                    "type": "boolean",
+                    "description": "A newer full scan is being applied. Until it is, complete is false."
+                  }
+                }
+              },
+              "token_metadata": {
+                "$ref": "#/components/schemas/NftStandardNotServed"
+              },
+              "token_2022": {
+                "$ref": "#/components/schemas/NftStandardNotServed"
+              },
+              "compressed": {
+                "$ref": "#/components/schemas/NftStandardNotServed"
+              }
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "description": "Slot ranges the index could not capture (at most 100). A transfer or burn inside one can be missing, in either direction.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "from_slot",
+                "to_slot"
+              ],
+              "properties": {
+                "from_slot": {
+                  "type": "integer"
+                },
+                "to_slot": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "gaps_truncated": {
+            "type": "boolean"
+          },
+          "unsettled": {
+            "type": "array",
+            "description": "NFTs that name this wallet but are not in data, because the evidence about them conflicts (at most 100). Listed whatever the collections filter says: an NFT whose collection is uncertain could belong to any of them.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mint",
+                "standard",
+                "collection",
+                "holder_unconfirmed",
+                "collection_uncertain"
+              ],
+              "properties": {
+                "mint": {
+                  "type": "string",
+                  "minLength": 32,
+                  "maxLength": 44
+                },
+                "standard": {
+                  "type": "string",
+                  "enum": [
+                    "core"
+                  ]
+                },
+                "collection": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 32,
+                  "maxLength": 44,
+                  "description": "The last collection seen; it may be wrong."
+                },
+                "holder_unconfirmed": {
+                  "type": "boolean",
+                  "description": "The holder is not confirmed: this wallet is the last holder seen or one of the candidates."
+                },
+                "collection_uncertain": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "unsettled_truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NftStandardNotServed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "served",
+          "reason"
+        ],
+        "properties": {
+          "served": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_baseline",
+              "not_enabled",
+              "not_indexed"
+            ],
+            "description": "no_baseline: no full scan of this standard has been applied yet. not_enabled: indexed, not yet served by this endpoint. not_indexed: the index does not cover this standard."
+          }
+        }
+      },
       "Sale": {
         "type": "object",
         "additionalProperties": false,
@@ -3446,7 +3819,8 @@
                   "rate_limited",
                   "internal_error",
                   "temporarily_unavailable",
-                  "traits_refreshing"
+                  "traits_refreshing",
+                  "index_unavailable"
                 ],
                 "description": "Stable machine-readable code. New codes may be added; treat unknown ones like the HTTP status."
               },
