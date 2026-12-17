@@ -443,6 +443,27 @@
             }
           },
           {
+            "name": "trait",
+            "in": "query",
+            "required": false,
+            "description": "Only NFTs with these traits, each as Type:Value with the exact names /traits lists (split at the first colon, so a value may contain one). Repeat it: values of the same type match any (OR), different types must all match (AND), e.g. trait=Background:Red&trait=Background:Blue&trait=Gender:Female. At most 8 types and 64 trait parameters; a type and a value are each at most 256 characters. An unknown type or value matches nothing. 409 traits_unavailable when Volt has no readable trait index for the collection (/traits gives the reason); 503 traits_refreshing while it is restored or rebuilt (retry after Retry-After seconds).",
+            "style": "form",
+            "explode": true,
+            "example": [
+              "Background:Red",
+              "Gender:Female"
+            ],
+            "schema": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 513
+              }
+            }
+          },
+          {
             "name": "min_price_sol",
             "in": "query",
             "required": false,
@@ -527,6 +548,36 @@
                         "Hair": "Samurai",
                         "Type": "Android"
                       },
+                      "traits": [
+                        {
+                          "trait_type": "Background",
+                          "value": "Violet"
+                        },
+                        {
+                          "trait_type": "Clothing",
+                          "value": "Tuxedo"
+                        },
+                        {
+                          "trait_type": "Expression",
+                          "value": "Android"
+                        },
+                        {
+                          "trait_type": "Eyes",
+                          "value": "Android"
+                        },
+                        {
+                          "trait_type": "Gender",
+                          "value": "Male"
+                        },
+                        {
+                          "trait_type": "Hair",
+                          "value": "Samurai"
+                        },
+                        {
+                          "trait_type": "Type",
+                          "value": "Android"
+                        }
+                      ],
                       "standard": "ProgrammableNFT",
                       "metadata_pending": false
                     },
@@ -561,6 +612,36 @@
                         "Hat": "Beanie",
                         "Type": "Light"
                       },
+                      "traits": [
+                        {
+                          "trait_type": "Background",
+                          "value": "Yellow"
+                        },
+                        {
+                          "trait_type": "Clothing",
+                          "value": "Solana Windsor"
+                        },
+                        {
+                          "trait_type": "Expression",
+                          "value": "Serious"
+                        },
+                        {
+                          "trait_type": "Eyes",
+                          "value": "Brown"
+                        },
+                        {
+                          "trait_type": "Gender",
+                          "value": "Male"
+                        },
+                        {
+                          "trait_type": "Hat",
+                          "value": "Beanie"
+                        },
+                        {
+                          "trait_type": "Type",
+                          "value": "Light"
+                        }
+                      ],
                       "standard": "ProgrammableNFT",
                       "metadata_pending": false
                     }
@@ -579,6 +660,16 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "traits_unavailable: a trait filter was given and Volt has no readable trait index for this collection now (/traits gives the reason). Not retried automatically: retrying does not help until the index is built.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -1327,6 +1418,36 @@
                     "Hat": "Beret",
                     "Type": "Dark"
                   },
+                  "traits": [
+                    {
+                      "trait_type": "Background",
+                      "value": "Yellow"
+                    },
+                    {
+                      "trait_type": "Clothing",
+                      "value": "Tattoo Lads Jersey"
+                    },
+                    {
+                      "trait_type": "Expression",
+                      "value": "Smile"
+                    },
+                    {
+                      "trait_type": "Eyes",
+                      "value": "Snake"
+                    },
+                    {
+                      "trait_type": "Gender",
+                      "value": "Male"
+                    },
+                    {
+                      "trait_type": "Hat",
+                      "value": "Beret"
+                    },
+                    {
+                      "trait_type": "Type",
+                      "value": "Dark"
+                    }
+                  ],
                   "rarity_rank": 5083,
                   "metadata_pending": false,
                   "listing": null,
@@ -1713,7 +1834,7 @@
         ],
         "operationId": "listWalletNfts",
         "summary": "The NFTs a wallet holds",
-        "description": "The NFTs this wallet holds, from Volt's on-disk index of NFT state, optionally only those of the collections you list. Only MPL Core assets are served today: coverage.standards says what an answer includes. Rows are NFTs that are not burnt and whose holder is confirmed, ordered by collection address, then mint, as raw bytes (stable for paging, not alphabetical). To learn that a wallet holds none of some collections, use one response: ask with collections and read complete true with counts.total 0 (a single collection's count of 0 says it for that collection only). Each page is its own snapshot, so paging to the end proves nothing about absence. Holdings are as of coverage.published_through, a past slot: check them again on-chain before granting anything on them. Answers 503 index_unavailable while the index is being rebuilt.",
+        "description": "The NFTs this wallet holds, from Volt's on-disk index of NFT state, optionally only those of the collections you list. Check coverage.standards for MPL Core and classic SPL Token Metadata coverage, including programmable NFTs. A zero count speaks only for the served standards. Rows are NFTs that are not burnt and whose holder is confirmed, ordered by collection address, then mint, as raw bytes (stable for paging, not alphabetical). To learn that a wallet holds none of some collections, use one response: ask with collections and read complete true with counts.total 0 (a single collection's count of 0 says it for that collection only). Each page is its own snapshot, so paging to the end proves nothing about absence. Holdings are as of coverage.published_through, a past slot: check them again on-chain before granting anything on them. Answers 503 index_unavailable while the index is being rebuilt.",
         "parameters": [
           {
             "name": "address",
@@ -1730,7 +1851,7 @@
             "name": "collections",
             "in": "query",
             "required": false,
-            "description": "Only NFTs of these collections: 1 to 50 on-chain collection addresses (MPL Core collection accounts), comma-separated, each once. A Volt collection id is not accepted here; a tracked collection's address is in addresses of /collections/{id}.",
+            "description": "Only NFTs of these collections: 1 to 50 on-chain collection addresses (MPL Core collection accounts or verified Token Metadata collection mints), comma-separated, each once. A Volt collection id is not accepted here; a tracked collection's address is in addresses of /collections/{id}.",
             "schema": {
               "type": "string"
             }
@@ -2329,6 +2450,7 @@
           "listed_slot",
           "rarity_rank",
           "attributes",
+          "traits",
           "standard",
           "metadata_pending"
         ],
@@ -2493,7 +2615,28 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Traits: trait type -> value."
+            "description": "Traits: trait type -> value (one value per type; see traits)."
+          },
+          "traits": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "trait_type",
+                "value"
+              ],
+              "properties": {
+                "trait_type": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Every trait, sorted by trait type. A type can appear more than once (some collections list several values of one type); its values keep their metadata order. attributes keeps one value per type, and a trait filter matches any of them."
           },
           "standard": {
             "type": [
@@ -2789,6 +2932,7 @@
           "collection",
           "standard",
           "attributes",
+          "traits",
           "rarity_rank",
           "metadata_pending",
           "listing",
@@ -2856,7 +3000,28 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Trait type -> value."
+            "description": "Trait type -> value (one value per type; see traits)."
+          },
+          "traits": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "trait_type",
+                "value"
+              ],
+              "properties": {
+                "trait_type": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Every trait, sorted by trait type. A type can appear more than once (some collections list several values of one type); its values keep their metadata order. attributes keeps one value per type, and a trait filter matches any of them."
           },
           "rarity_rank": {
             "type": [
@@ -3261,13 +3426,14 @@
           },
           "incomplete_reasons": {
             "type": "array",
-            "description": "Why complete is false: gaps (a slot range was not captured, coverage.gaps), unsettled (coverage.unsettled lists NFTs that may belong here), refreshing (a new baseline is being applied, so answers at the same slot can still change), pagination_unavailable (more rows exist but this server cannot issue cursors).",
+            "description": "Why complete is false: gaps (a slot range was not captured, coverage.gaps), unsettled (coverage.unsettled lists NFTs that may belong here), refreshing (a new baseline is being applied, so answers at the same slot can still change), missing_token_record (a programmable holding in this wallet has unknown lock or delegate information), pagination_unavailable (more rows exist but this server cannot issue cursors).",
             "items": {
               "type": "string",
               "enum": [
                 "gaps",
                 "unsettled",
                 "refreshing",
+                "missing_token_record",
                 "pagination_unavailable"
               ]
             }
@@ -3295,8 +3461,51 @@
           "standard": {
             "type": "string",
             "enum": [
-              "core"
+              "core",
+              "token_metadata"
             ]
+          },
+          "programmable": {
+            "type": "boolean",
+            "description": "Present for Token Metadata holdings. True for a programmable NFT or programmable edition."
+          },
+          "token_record": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "description": "Present for programmable NFTs. Null means the current holding's TokenRecord is missing or unverified. This state alone cannot establish transfer eligibility.",
+            "required": [
+              "state",
+              "delegate",
+              "delegate_role"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "unlocked",
+                  "locked",
+                  "listed"
+                ]
+              },
+              "delegate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 32,
+                "maxLength": 44
+              },
+              "delegate_role": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Raw TokenDelegateRole value when known."
+              }
+            }
           },
           "collection": {
             "type": [
@@ -3305,7 +3514,7 @@
             ],
             "minLength": 32,
             "maxLength": 44,
-            "description": "The on-chain collection address the asset names, or null for an asset without one. Usable as the id of /collections/{id} when Volt tracks the collection."
+            "description": "The Core collection address or verified Token Metadata collection mint, or null for an asset without one. Usable as the id of /collections/{id} when Volt tracks the collection."
           }
         }
       },
@@ -3324,7 +3533,7 @@
         "properties": {
           "published_through": {
             "type": "integer",
-            "description": "The slot this answer describes: the index has applied everything it captured up to this slot. It is in the past; /status has the chain's slot and the indexer's heartbeat age to compare with."
+            "description": "Every served standard has processed capture through at least this slot. Individual standards can be ahead. It is in the past; /status has the chain's slot and the indexer's heartbeat age to compare with."
           },
           "captured_through": {
             "type": [
@@ -3359,6 +3568,9 @@
                       true
                     ]
                   },
+                  "published_through": {
+                    "type": "integer"
+                  },
                   "baseline_slot": {
                     "type": "integer",
                     "description": "The slot of the full scan of the chain this standard's index starts from; every asset that existed then is in it."
@@ -3370,7 +3582,39 @@
                 }
               },
               "token_metadata": {
-                "$ref": "#/components/schemas/NftStandardNotServed"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/NftStandardNotServed"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "served",
+                      "baseline_slot",
+                      "published_through",
+                      "refreshing"
+                    ],
+                    "properties": {
+                      "served": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "baseline_slot": {
+                        "type": "integer"
+                      },
+                      "published_through": {
+                        "type": "integer"
+                      },
+                      "refreshing": {
+                        "type": "boolean",
+                        "description": "Some observations still require verification. Absence is unknown."
+                      }
+                    }
+                  }
+                ]
               },
               "token_2022": {
                 "$ref": "#/components/schemas/NftStandardNotServed"
@@ -3820,6 +4064,7 @@
                   "internal_error",
                   "temporarily_unavailable",
                   "traits_refreshing",
+                  "traits_unavailable",
                   "index_unavailable"
                 ],
                 "description": "Stable machine-readable code. New codes may be added; treat unknown ones like the HTTP status."

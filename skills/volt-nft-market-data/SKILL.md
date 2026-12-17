@@ -17,7 +17,7 @@ Most tools take a collection `id`. Get it from `search_collections` (a name frag
 | Question | Tool |
 |---|---|
 | What is the floor? How many are listed? Volume? | `get_collection` |
-| Cheapest NFTs for sale, or listings in a price range | `get_listings` (cheapest first; `marketplace`, `min_price_sol`, `max_price_sol`) |
+| Cheapest NFTs for sale, or listings in a price range or with a trait | `get_listings` (cheapest first; `marketplace`, `min_price_sol`, `max_price_sol`, `trait` as "Type:Value" with the names `get_traits` returns) |
 | What would I get if I sold now? Who is bidding? | `get_bids` (best for the seller first; use `net_sol`) |
 | Which traits are rare, and what do they cost? | `get_traits` (most common values first; `trait_type` for one type) |
 | How has the floor or volume moved? | `get_floor_history` (`hours`, default 24) |
@@ -43,8 +43,9 @@ Most tools take a collection `id`. Get it from `search_collections` (a name frag
 - `funding_verified: false` on an offer means unverified, not unfunded.
 - A floor or a top offer is not a guaranteed sale price: thin collections move fast, and one listing can set the floor.
 - `traits_available: false` comes with a `reason` (the collection is not tracked live, or has too many values): explain it instead of saying there are no traits.
-- `get_wallet_nfts` includes MPL Core assets only today: Token Metadata, Token-2022 and compressed NFTs are absent from it whatever the wallet holds, so say which standards the answer covers. With `complete: true`, a `counts.total` of 0 on a call filtered to some collections means the wallet held none of them at the reported slot; with `complete: false`, absence is unknown. That slot is in the past: holdings must be checked again on-chain before anything is granted on them.
-- A tool error that starts with `temporarily_unavailable` is worth one retry; `index_unavailable` means the holdings index is being rebuilt, so try again shortly; `not_found` means the id or mint is unknown to Volt; `invalid_parameter` means fix the arguments.
+- Some NFTs have several values of one trait type. `traits` lists every value (sorted by type); `attributes` keeps one value per type. A listing returned for a `trait` filter has that pair in `traits`, even when `attributes` shows another value of the type.
+- `get_wallet_nfts` covers the standards its `coverage.standards` marks as served: MPL Core, and classic Token Metadata NFTs including programmable ones once that index is published. Token-2022 and compressed NFTs are absent whatever the wallet holds, so say which standards the answer covers. A programmable NFT's `token_record` gives its lock state and delegate; `missing_token_record` in `incomplete_sources` means that is unknown, never that it is unlocked. With `complete: true`, a `counts.total` of 0 on a call filtered to some collections means the wallet held none of them at the reported slot; with `complete: false`, absence is unknown. That slot is in the past: holdings must be checked again on-chain before anything is granted on them.
+- A tool error that starts with `temporarily_unavailable` is worth one retry; `index_unavailable` means the holdings index is being rebuilt, so try again shortly; `traits_unavailable` means the collection has no trait index for filtering (explain it; retrying soon will not help); `not_found` means the id or mint is unknown to Volt; `invalid_parameter` means fix the arguments.
 
 ## Safety
 
