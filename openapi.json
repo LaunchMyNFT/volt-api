@@ -1375,7 +1375,7 @@
         ],
         "operationId": "getNft",
         "summary": "One NFT",
-        "description": "One NFT by its mint, without knowing its collection: name, image, attributes, rarity rank, its current listing (priced all-in, as /collections/{id}/listings shows it; null when it is not listed or not buyable now) and its last sale. metadata_pending is true while Volt has no metadata for it yet. 404 when Volt has not indexed the mint.",
+        "description": "One NFT by its mint, without knowing its collection: name, image, attributes, rarity rank, its current listing (priced all-in, as /collections/{id}/listings shows it; null when it is not listed or not buyable now), its last sale, and its ownership from Volt's on-disk index of NFT state (holder, token account, frozen, delegate, burnt). metadata_pending is true while Volt has no metadata for it yet. 404 when Volt does not know the mint as a market NFT and its NFT state index has no NFT at it, or cannot answer right now.",
         "parameters": [
           {
             "name": "mint",
@@ -1472,7 +1472,25 @@
                     "seller": "7W8x9B93Ai2WtZViKooEvz8hMNbWvxjs6bZP7pJ1xrAH",
                     "block_time": "2026-12-06T10:31:20.000Z"
                   },
-                  "last_sale_known": true
+                  "last_sale_known": true,
+                  "ownership": {
+                    "standard": "token_metadata",
+                    "state": "live",
+                    "owner": "4436ioqpv7sZiBDG3hLuw2FHxtnxXu5zcDVhMbPjwbeV",
+                    "token_account": "C26YVALGHdkTaHZ43adTo8DTJHTwL4v11RctQrjXbykt",
+                    "frozen": true,
+                    "delegate": null,
+                    "collection": "J1S9H3QjnRtBbbuD4HjPV6RpRhwuk4zKbxsnCHuTgh9w",
+                    "programmable": true,
+                    "token_record": {
+                      "state": "unlocked",
+                      "delegate": null,
+                      "delegate_role": null
+                    },
+                    "refreshing": false,
+                    "published_through": 483113915
+                  },
+                  "ownership_known": true
                 }
               }
             }
@@ -2938,7 +2956,9 @@
           "listing",
           "listing_known",
           "last_sale",
-          "last_sale_known"
+          "last_sale_known",
+          "ownership",
+          "ownership_known"
         ],
         "properties": {
           "mint": {
@@ -2966,13 +2986,17 @@
             "description": "The NFT's page on Volt; null when its collection is no longer in Volt's directory."
           },
           "collection": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": false,
             "required": [
               "id",
               "name",
               "tracked"
             ],
+            "description": "Null only for an NFT Volt knows from its state index alone (no market data) that has no collection.",
             "properties": {
               "id": {
                 "type": "string"
@@ -2985,7 +3009,7 @@
               },
               "tracked": {
                 "type": "boolean",
-                "description": "False when Volt no longer tracks the collection live: listing and rarity_rank are then null. When the collection is also gone from Volt's directory, id is Volt's internal key (which /collections/{id} answers with 404) and url is null."
+                "description": "False when Volt no longer tracks the collection live (or never did): listing and rarity_rank are then null. When the collection is also gone from Volt's directory, id is Volt's internal key (which /collections/{id} answers with 404) and url is null; for an NFT Volt knows from its state index alone, id is the on-chain collection address."
               }
             }
           },
@@ -3061,6 +3085,147 @@
           "last_sale_known": {
             "type": "boolean",
             "description": "False when Volt's sales archive did not answer: last_sale is then null without meaning the NFT never sold."
+          },
+          "ownership": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NftOwnership"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who holds the NFT, from Volt's NFT state index (MPL Core and classic SPL Token Metadata, programmable included). Null when the index has no Core asset or Token Metadata NFT at this mint (or unknown: see ownership_known)."
+          },
+          "ownership_known": {
+            "type": "boolean",
+            "description": "False while the index cannot answer for this NFT (being built, rebuilt or unreachable): ownership is then null without meaning the mint is not an NFT."
+          }
+        }
+      },
+      "NftOwnership": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "standard",
+          "state",
+          "owner",
+          "frozen",
+          "delegate",
+          "collection",
+          "refreshing",
+          "published_through"
+        ],
+        "properties": {
+          "standard": {
+            "type": "string",
+            "enum": [
+              "core",
+              "token_metadata"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "live",
+              "burnt",
+              "zero_supply",
+              "unknown"
+            ],
+            "description": "live: it exists and owner names its holder. burnt: it was held and its supply is now zero. zero_supply: its supply is zero and the index never saw it held (never minted, or burnt before the index saw it). unknown while a repair of this NFT is pending (refreshing)."
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 32,
+            "maxLength": 44,
+            "description": "The wallet that holds it; null when burnt, unknown or refreshing."
+          },
+          "token_account": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 32,
+            "maxLength": 44,
+            "description": "Present for Token Metadata: the token account that holds it (a program's vault shows as itself); null when owner is null."
+          },
+          "frozen": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True when the holding is frozen: a programmable NFT's token account, or one locked by a staking or marketplace program. Null when not known, and for MPL Core assets for now."
+          },
+          "delegate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 32,
+            "maxLength": 44,
+            "description": "The account allowed to transfer the NFT on the holder's behalf (the token account's delegate). Null when there is none, or not known when frozen is null."
+          },
+          "collection": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 32,
+            "maxLength": 44,
+            "description": "The Core collection address or verified Token Metadata collection mint; null for none or while membership is not yet certain."
+          },
+          "programmable": {
+            "type": "boolean",
+            "description": "Present for Token Metadata. True for a programmable NFT or programmable edition."
+          },
+          "token_record": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "description": "Present for programmable NFTs, as in GET /v1/wallets/{address}/nfts. Null when the TokenRecord is missing or unverified.",
+            "required": [
+              "state",
+              "delegate",
+              "delegate_role"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "unlocked",
+                  "locked",
+                  "listed"
+                ]
+              },
+              "delegate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 32,
+                "maxLength": 44
+              },
+              "delegate_role": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Raw TokenDelegateRole value when known."
+              }
+            }
+          },
+          "refreshing": {
+            "type": "boolean",
+            "description": "A repair of this NFT is pending in the index: owner is withheld until it settles."
+          },
+          "published_through": {
+            "type": "integer",
+            "description": "The slot the index's answer for this standard describes. It is in the past: check on-chain before granting anything on it."
           }
         }
       },
@@ -3449,7 +3614,9 @@
         "required": [
           "mint",
           "standard",
-          "collection"
+          "collection",
+          "frozen",
+          "delegate"
         ],
         "properties": {
           "mint": {
@@ -3515,6 +3682,31 @@
             "minLength": 32,
             "maxLength": 44,
             "description": "The Core collection address or verified Token Metadata collection mint, or null for an asset without one. Usable as the id of /collections/{id} when Volt tracks the collection."
+          },
+          "token_account": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 32,
+            "maxLength": 44,
+            "description": "Present for Token Metadata holdings: the token account that holds the NFT (a program's vault shows as itself)."
+          },
+          "frozen": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True when the holding is frozen: a programmable NFT's token account, or one locked by a staking or marketplace program. Null when not known, and for MPL Core assets for now."
+          },
+          "delegate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 32,
+            "maxLength": 44,
+            "description": "The account allowed to transfer the NFT on the holder's behalf (the token account's delegate). Null when there is none, or not known when frozen is null."
           }
         }
       },

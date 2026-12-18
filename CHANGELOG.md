@@ -1,13 +1,30 @@
 # Changelog
 
+## 2026-12-18
+
+- REST: `GET /v1/nfts/{mint}` has `ownership`, from Volt's NFT state index: standard, `state` (`live`, `burnt`, `zero_supply`, `unknown`), owner, the Token Metadata `token_account`, `frozen`, `delegate`, the verified collection, a programmable NFT's `token_record`, `refreshing` and `published_through`; `ownership_known` is false while the index cannot answer.
+- REST: `GET /v1/nfts/{mint}` also answers for NFTs Volt knows only from that index, with ownership and no market data (`collection` can then be null).
+- REST: `GET /v1/wallets/{address}/nfts` rows have `frozen` and `delegate`; Token Metadata rows also `token_account`. Null when not known, and for MPL Core assets for now.
+- MCP: `get_nft` and `get_wallet_nfts` return the same fields (server version 1.3.0).
+- Agent Skill: ownership, frozen and delegate.
+- `openapi.json` synced with the live document.
+
 ## 2026-12-17
 
-- REST: `GET /v1/collections/{id}/listings` takes `trait` (repeatable, "Type:Value" with the names `/traits` returns): the same type matches any of its values, different types must all match. New error code `traits_unavailable` (409 when the collection has no trait index to filter by).
 - REST: listing rows and `GET /v1/nfts/{mint}` have `traits`, every trait as `{trait_type, value}`, sorted by type. Some collections give an NFT several values of one type; `attributes` keeps one value per type, `traits` all of them.
-- REST: `GET /v1/wallets/{address}/nfts` can include classic Token Metadata NFTs, programmable ones with their `token_record` (lock state and delegate), once that index is published; `coverage.standards` says which standards an answer covers. New `incomplete_sources` value `missing_token_record`.
-- MCP: `get_listings` takes `trait`; its rows carry `traits` only when a type has several values. `get_nft` returns `traits` (server version 1.2.0).
+- REST: `floor_all_in` matches checkout for collections whose NFTs carry a 0% royalty under a collection that sets one.
+- MCP: `get_nft` returns `traits`; `get_listings` rows carry `traits` only when a type has several values (server version 1.2.0).
 - Agent Skill: the trait filter, `traits`, Token Metadata wallet coverage and `traits_unavailable`.
 - `openapi.json` synced with the live document.
+
+## 2026-12-16
+
+- REST: `GET /v1/collections/{id}/listings` takes `trait` (repeatable, "Type:Value" with the names `/traits` returns): the same type matches any of its values, different types must all match. New error code `traits_unavailable` (409 when the collection has no trait index to filter by).
+- MCP: `get_listings` takes `trait`.
+
+## 2026-12-13
+
+- REST: `GET /v1/wallets/{address}/nfts` can include classic Token Metadata NFTs, programmable ones with their `token_record` (lock state and delegate), once that index is published; `coverage.standards` says which standards an answer covers. New `incomplete_sources` value `missing_token_record`.
 
 ## 2026-12-08
 
