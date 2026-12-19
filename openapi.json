@@ -3157,7 +3157,7 @@
               "boolean",
               "null"
             ],
-            "description": "True when the holding is frozen: a programmable NFT's token account, or one locked by a staking or marketplace program. Null when not known, and for MPL Core assets for now."
+            "description": "True when the holder cannot transfer the NFT: a frozen token account (a programmable NFT, or one locked by a staking or marketplace program), or for MPL Core a frozen FreezeDelegate or PermanentFreezeDelegate plugin on the asset, or on its collection for a type the asset does not have itself. Null when not known."
           },
           "delegate": {
             "type": [
@@ -3166,7 +3166,7 @@
             ],
             "minLength": 32,
             "maxLength": 44,
-            "description": "The account allowed to transfer the NFT on the holder's behalf (the token account's delegate). Null when there is none, or not known when frozen is null."
+            "description": "The account allowed to transfer the NFT on the holder's behalf: the token account's delegate, or for MPL Core the TransferDelegate plugin's authority (permanent delegates set by the creator are not reported). Null when there is none, or not known when frozen is null."
           },
           "collection": {
             "type": [
@@ -3697,7 +3697,7 @@
               "boolean",
               "null"
             ],
-            "description": "True when the holding is frozen: a programmable NFT's token account, or one locked by a staking or marketplace program. Null when not known, and for MPL Core assets for now."
+            "description": "True when the holder cannot transfer the NFT: a frozen token account (a programmable NFT, or one locked by a staking or marketplace program), or for MPL Core a frozen FreezeDelegate or PermanentFreezeDelegate plugin on the asset, or on its collection for a type the asset does not have itself. Null when not known."
           },
           "delegate": {
             "type": [
@@ -3706,7 +3706,7 @@
             ],
             "minLength": 32,
             "maxLength": 44,
-            "description": "The account allowed to transfer the NFT on the holder's behalf (the token account's delegate). Null when there is none, or not known when frozen is null."
+            "description": "The account allowed to transfer the NFT on the holder's behalf: the token account's delegate, or for MPL Core the TransferDelegate plugin's authority (permanent delegates set by the creator are not reported). Null when there is none, or not known when frozen is null."
           }
         }
       },

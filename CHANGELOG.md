@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19
+
+- REST: MPL Core assets have `frozen` and `delegate` in `GET /v1/wallets/{address}/nfts` rows and in `GET /v1/nfts/{mint}` `ownership`. `frozen` is true when a FreezeDelegate or PermanentFreezeDelegate plugin is frozen, on the asset or on its collection (an asset's own plugin replaces its collection's plugin of the same type). `delegate` is the asset's TransferDelegate authority; permanent delegates set by the creator are not reported. Both stay null while the index is still reading the plugins, or when it is not sure of them.
+- MCP: `get_nft` and `get_wallet_nfts` return them for MPL Core too (server version 1.4.0).
+- Agent Skill: frozen and delegate for MPL Core.
+- `openapi.json` synced with the live document.
+
 ## 2026-12-18
 
 - REST: `GET /v1/nfts/{mint}` has `ownership`, from Volt's NFT state index: standard, `state` (`live`, `burnt`, `zero_supply`, `unknown`), owner, the Token Metadata `token_account`, `frozen`, `delegate`, the verified collection, a programmable NFT's `token_record`, `refreshing` and `published_through`; `ownership_known` is false while the index cannot answer.
