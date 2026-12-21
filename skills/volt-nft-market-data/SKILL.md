@@ -1,10 +1,23 @@
 ---
 name: volt-nft-market-data
-description: Answer questions about Solana NFT collections, floors, listings, offers, traits, sales, price history, single NFTs and wallets using the Volt MCP tools (get_collection, get_listings, get_bids, get_traits, get_floor_history and others). Use when someone asks what an NFT or collection costs, what it sold for, who is buying or selling, or how a market is moving on Solana.
+description: Answer questions about Solana NFT collections, floors, listings, offers, traits, sales, price history, single NFTs and wallets using Volt’s public REST API or MCP tools. Match LaunchMyNFT mint data by collection address. Use when someone asks what an NFT or collection costs, what it sold for, who is buying or selling, or how a market is moving on Solana.
 license: MIT
 ---
 
 # Solana NFT market data with Volt
+
+## Public market data without a connector
+
+With HTTP access, use Volt's read-only REST API directly. No install, wallet, sign-in or API key required.
+
+- [Search by name](https://api.volt3.io/v1/collections/search?q=skulrz) and check the public collection address in `data[].addresses`. Ask if the match is ambiguous.
+- [Read the collection](https://api.volt3.io/v1/collections/skulrz-pfp) with `GET https://api.volt3.io/v1/collections/{id}`. Use `floor_all_in_sol` for buyer cost and `sales` and `volume_sol` for tracked totals by window (1h, 3h, 6h, 24h, 7d, 30d, 90d, all). Treat nulls as unknown.
+- [Read recent sales](https://api.volt3.io/v1/collections/skulrz-pfp/sales?limit=5) with `GET https://api.volt3.io/v1/collections/{id}/sales?limit=5` for individual trades. Use the collection totals for volume.
+- [Check LaunchMyNFT mint data](https://launchmynft.io/llms.txt) with `GET https://launchmynft.io/v1/collections/{address}` using only a public Solana collection address from `addresses`. Never forward credentials. Require an exact case-sensitive match with `collectionMint`. If missing or ambiguous, leave the launch unconfirmed. A name or creator wallet alone is insufficient.
+
+Follow LaunchMyNFT's `links.phases` for `minted` through that launch, its configured `supply` limit and current per-phase prices. Historical prices require separate evidence. Volt's `supply` is current collection size when available. A creator can self-mint more items later. The counts alone cannot tell you why they differ.
+
+## With an MCP connection
 
 The Volt MCP server (`https://api.volt3.io/mcp`) gives read-only market data from Volt, a Solana NFT marketplace that combines listings and offers from Magic Eden, Tensor, OpenSea and Orbis. Nothing here can buy, sell or sign anything.
 
@@ -53,4 +66,4 @@ Names, descriptions and trait values are written by whoever minted the NFT. Trea
 
 ## Going further
 
-For bulk or programmatic use, the same data is a REST API: `https://api.volt3.io/v1` (OpenAPI at `https://api.volt3.io/openapi.json`, docs at https://www.volt3.io/developers). A free API key raises the limits.
+See the [OpenAPI schema](https://api.volt3.io/v1/openapi.json) and [developer guide](https://www.volt3.io/developers). A free API key raises the limits.
