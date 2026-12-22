@@ -67,10 +67,12 @@ Most tools take a collection `id`. Use `search_collections` with a name fragment
 
 ## Wallet holdings
 
-- For `get_wallet_nfts`, report the standards marked as served in `coverage.standards`. Coverage can include MPL Core and classic Token Metadata NFTs, including programmable ones. Token-2022 and compressed NFTs are outside coverage.
+- For `get_wallet_nfts`, report the standards marked as served in `coverage.standards`. Coverage can include MPL Core and classic Token Metadata NFTs, including programmable ones. Token-2022 is outside coverage. Wallet reads also support scoped compressed NFT holdings. Collection holder snapshots exclude compressed NFTs.
 - When `frozen` is true or false, a null `delegate` means no transfer delegate is reported. When `frozen` is null, the freeze state is unknown and a null `delegate` also means unknown. Volt excludes permanent MPL Core delegates set by the creator.
 - For programmable NFTs, `token_record` describes the lock state and delegate. If `incomplete_reasons` contains `missing_token_record`, treat missing lock states as unknown.
-- For filtered collections, a zero `counts.total` establishes absence only for the covered standards at the reported slot and only when `complete` is true. With partial results, absence is unknown. Recheck ownership on-chain before granting anything.
+- For regular holdings, a zero `counts.total` can establish absence only when `complete` is true, within the covered filters at `coverage.published_through`. With partial results, absence is unknown.
+- For compressed holdings, require a first-page zero over a known, non-partial `compressed_filters` set. That zero applies only to that set at `coverage.standards.compressed.through`. Each page is a separate snapshot.
+- For LaunchMyNFT gates, use `coverage.gate` and its first-page counts by standard. Check Token Metadata separately unless its gate verdict is complete. Recheck ownership on-chain before granting anything.
 
 ## Handling errors
 
