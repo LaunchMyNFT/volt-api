@@ -825,20 +825,21 @@
         ],
         "operationId": "listCommunities",
         "summary": "Rank NFT communities by holder activity",
-        "description": "Daily rankings of tracked collections with at least 100 holder wallets. Sort by each category’s share of wallets, then by wallet count descending and raw collection address ascending. Compare as_of across pages. A minters ranking returns 503 if mint history does not cover the window. Counts refer to distinct current holder wallets. By default only activity in other tracked verified collections counts. Set scope=all to include the community’s own collection, untracked collections and unattributed events. Eligible holders own confirmed Core or Token Metadata NFTs. Compressed holdings and off-curve or system owners are excluded. Supported compressed mints can still count as activity. Volt counts signed recipients of supported Core, Token Metadata and Bubblegum mints across Solana launchpads. Counts can miss custodial mints, print editions and multi-transaction flows even with a full window. A wallet can buy, sell and mint in the same window and counts once toward active. When a window lacks complete mint history, minters is null and active, collectors and dormant use trades alone. A missing or expired snapshot returns 503 community_unavailable.",
+        "description": "Daily rankings of tracked collections with at least 100 holder wallets. Sort by each category’s share of wallets, then by wallet count descending and raw collection address ascending. Compare as_of across pages. A minters ranking returns 503 if mint history does not cover the window. Counts refer to distinct current holder wallets. The default (other_mints) counts every observed NFT purchase and sale, including trades in this collection and trades with no known collection. Mints count only in other verified collections tracked by Volt. Use other to apply the same restriction to trades, or all to include every observed mint as well. Eligible holders own confirmed Core or Token Metadata NFTs. Compressed holdings and off-curve or system owners are excluded. Supported compressed mints can still count as activity. Volt counts signed recipients of supported Core, Token Metadata and Bubblegum mints across Solana launchpads. Counts can miss custodial mints, print editions and multi-transaction flows even with a full window. A wallet can buy, sell and mint in the same window and counts once toward active. When a window lacks complete mint history, minters is null and active, collectors and dormant use trades alone. A missing or expired snapshot returns 503 community_unavailable.",
         "parameters": [
           {
             "name": "scope",
             "in": "query",
             "required": false,
-            "description": "By default (other), only activity in other verified collections tracked by Volt counts. Use all to include the community’s own collection, untracked collections and events with no known collection.",
+            "description": "The default (other_mints) counts every observed NFT purchase and sale, including trades in this collection and trades with no known collection. Mints count only in other verified collections tracked by Volt. Use other to apply the same restriction to trades, or all to include every observed mint as well.",
             "schema": {
               "type": "string",
               "enum": [
+                "other_mints",
                 "other",
                 "all"
               ],
-              "default": "other"
+              "default": "other_mints"
             }
           },
           {
@@ -927,7 +928,7 @@
         ],
         "operationId": "getCollectionCommunity",
         "summary": "NFT activity of a collection’s current holders",
-        "description": "Daily activity over the trailing 7, 30 and 90 days, including the top collections bought and minted by these wallets. Available for tracked verified collection groups, including those below the rankings threshold. Counts refer to distinct current holder wallets. By default only activity in other tracked verified collections counts. Set scope=all to include the community’s own collection, untracked collections and unattributed events. Eligible holders own confirmed Core or Token Metadata NFTs. Compressed holdings and off-curve or system owners are excluded. Supported compressed mints can still count as activity. Volt counts signed recipients of supported Core, Token Metadata and Bubblegum mints across Solana launchpads. Counts can miss custodial mints, print editions and multi-transaction flows even with a full window. A wallet can buy, sell and mint in the same window and counts once toward active. When a window lacks complete mint history, minters is null and active, collectors and dormant use trades alone. A missing or expired snapshot returns 503 community_unavailable.",
+        "description": "Daily activity over the trailing 7, 30 and 90 days, including the top collections bought and minted by these wallets. Available for tracked verified collection groups, including those below the rankings threshold. Counts refer to distinct current holder wallets. The default (other_mints) counts every observed NFT purchase and sale, including trades in this collection and trades with no known collection. Mints count only in other verified collections tracked by Volt. Use other to apply the same restriction to trades, or all to include every observed mint as well. Eligible holders own confirmed Core or Token Metadata NFTs. Compressed holdings and off-curve or system owners are excluded. Supported compressed mints can still count as activity. Volt counts signed recipients of supported Core, Token Metadata and Bubblegum mints across Solana launchpads. Counts can miss custodial mints, print editions and multi-transaction flows even with a full window. A wallet can buy, sell and mint in the same window and counts once toward active. When a window lacks complete mint history, minters is null and active, collectors and dormant use trades alone. A missing or expired snapshot returns 503 community_unavailable.",
         "parameters": [
           {
             "name": "id",
@@ -945,15 +946,16 @@
             "name": "scope",
             "in": "query",
             "required": false,
-            "description": "By default (other), only activity in other verified collections tracked by Volt counts. Use all to include the community’s own collection, untracked collections and events with no known collection.",
+            "description": "The default (other_mints) counts every observed NFT purchase and sale, including trades in this collection and trades with no known collection. Mints count only in other verified collections tracked by Volt. Use other to apply the same restriction to trades, or all to include every observed mint as well.",
             "schema": {
               "type": "string",
               "enum": [
+                "other_mints",
                 "other",
                 "all"
               ],
-              "default": "other",
-              "description": "By default (other), only activity in other verified collections tracked by Volt counts. Use all to include the community’s own collection, untracked collections and events with no known collection."
+              "default": "other_mints",
+              "description": "The default (other_mints) counts every observed NFT purchase and sale, including trades in this collection and trades with no known collection. Mints count only in other verified collections tracked by Volt. Use other to apply the same restriction to trades, or all to include every observed mint as well."
             }
           }
         ],
@@ -3165,11 +3167,12 @@
           "scope": {
             "type": "string",
             "enum": [
+              "other_mints",
               "other",
               "all"
             ],
-            "default": "other",
-            "description": "By default (other), only activity in other verified collections tracked by Volt counts. Use all to include the community’s own collection, untracked collections and events with no known collection."
+            "default": "other_mints",
+            "description": "The default (other_mints) counts every observed NFT purchase and sale, including trades in this collection and trades with no known collection. Mints count only in other verified collections tracked by Volt. Use other to apply the same restriction to trades, or all to include every observed mint as well."
           },
           "window": {
             "type": "string",
@@ -3342,11 +3345,12 @@
           "scope": {
             "type": "string",
             "enum": [
+              "other_mints",
               "other",
               "all"
             ],
-            "default": "other",
-            "description": "By default (other), only activity in other verified collections tracked by Volt counts. Use all to include the community’s own collection, untracked collections and events with no known collection."
+            "default": "other_mints",
+            "description": "The default (other_mints) counts every observed NFT purchase and sale, including trades in this collection and trades with no known collection. Mints count only in other verified collections tracked by Volt. Use other to apply the same restriction to trades, or all to include every observed mint as well."
           },
           "id": {
             "type": "string",
