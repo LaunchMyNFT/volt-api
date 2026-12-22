@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 
+- In 1.9.0, `list_communities`, `get_collection_community` and both REST endpoints default to `scope=other_mints`. Volt counts all observed NFT trades and only mints in other verified collections it tracks. Use `scope=other` for the 1.8.0 default or `scope=all` to include all observed mints.
+
 - In 1.8.0, `list_communities`, `get_collection_community` and both REST endpoints default to `scope=other` and return the selected scope. Use `scope=all` for the previous totals, including the community’s own collection, untracked collections and events with no known collection.
 
 - Added `GET /v1/communities` and `GET /v1/collections/{id}/community` with matching MCP tools `list_communities` and `get_collection_community`. Updated the OpenAPI snapshot, skill and manifests for 1.7.0.
