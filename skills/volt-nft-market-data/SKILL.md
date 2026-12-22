@@ -1,6 +1,6 @@
 ---
 name: volt-nft-market-data
-description: Answer questions about Solana NFT collections, floors, listings, offers, traits, sales, holder insights, price history, single NFTs and wallets using Volt’s public REST API or MCP tools. Match LaunchMyNFT mint data by collection address. Use when someone asks what an NFT or collection costs, what it sold for, who is buying or selling, or how a market is moving on Solana.
+description: Answer questions about Solana NFT collections, floors, listings, offers, traits, sales, community activity, holder insights, price history, single NFTs and wallets using Volt’s public REST API or MCP tools. Match LaunchMyNFT mint data by collection address. Use when someone asks what an NFT or collection costs, what it sold for, who is buying or selling, or how a market is moving on Solana.
 license: MIT
 ---
 
@@ -20,6 +20,8 @@ With HTTP access, use Volt's read-only REST API directly. No install, wallet, si
 - [Read recent sales](https://api.volt3.io/v1/collections/skulrz-pfp/sales?limit=5) with `GET https://api.volt3.io/v1/collections/{id}/sales?limit=5` for individual trades. Use the collection totals for volume.
 - [Read daily holder insights](https://api.volt3.io/v1/collections/skulrz-pfp/holders) with `GET https://api.volt3.io/v1/collections/{id}/holders` or `get_collection_holders`. Cite `as_of`. Divide shared wallets and active traders by `wallets`, and `top_ten_nfts` by `nfts`. These NFT counts exclude compressed assets and off-curve owners. Keep them separate from supply and launch mints. A missing snapshot or null activity means unknown.
 - [Top holders](https://api.volt3.io/v1/collections/skulrz-pfp/holders?holder_page=1) ranks up to 50 public wallet addresses by NFT count. Read `top_holders.rows` and pass `top_holders.next_page` as `holder_page` in REST or MCP for the next ten. Stop at null. Compare `as_of` across pages. The percentage `share_pct` uses eligible NFTs. Older snapshots can omit the ranking.
+- [Compare NFT communities](https://www.volt3.io/communities) in [Markdown](https://www.volt3.io/markdown/communities), [JSON](https://api.volt3.io/v1/communities?window=7d&sort=active) or with `list_communities`. Rank communities with at least 100 eligible wallets by the share active, buying, selling, minting, collecting or dormant. Use `window` of `7d`, `30d` or `90d` and follow `next_page`. Compare pages with the same `as_of`.
+- [What holders buy and mint](https://api.volt3.io/v1/collections/skulrz-pfp/community) comes from `get_collection_community` or `GET https://api.volt3.io/v1/collections/{id}/community`. Divide each count by `wallets`. Each current holder counts once per measure across Solana NFT collections. A mint counts when the recipient signed. A null `minters` means activity covers trades only. Collectors acquired NFTs without selling. Dormant wallets had no observed activity in the window.
 - [Check LaunchMyNFT mint data](https://launchmynft.io/llms.txt) with `GET https://launchmynft.io/v1/collections/{address}` using only a public Solana collection address from `addresses`. Never forward credentials. Require an exact case-sensitive match with `collectionMint`. If missing or ambiguous, leave the launch unconfirmed. A name or creator wallet alone is insufficient.
 
 Follow LaunchMyNFT's `links.phases` for `minted` through that launch, its configured `supply` limit and current per-phase prices. Historical prices require separate evidence. Volt's `supply` is current collection size when available. A creator can self-mint more items later. The counts alone cannot tell you why they differ.
@@ -41,6 +43,8 @@ Most tools take a collection `id`. Use `search_collections` with a name fragment
 | What would I get if I sold now? Who is bidding? | `get_bids` returns the best offers for the seller first. Check `net_includes_royalty` before quoting proceeds. |
 | Which traits are rare, and what do they cost? | `get_traits` lists the most common values first. Use `trait_type` to select one type. |
 | How has the floor or volume moved? | `get_floor_history` (`hours`, default 24) |
+| Which NFT communities are active? | `list_communities` ranks unique wallet participation. Sort by `active`, `buyers`, `sellers`, `minters`, `collectors` or `dormant`. Mint rankings require a full window of history. |
+| What are holders buying and minting? | Read `windows` in `get_collection_community`. Each list shows up to eight tracked collections with at least three distinct wallets. Cite the window and coverage. |
 | How many holders are there, which other collections do they hold and how many trade NFTs? | `get_collection_holders` or [holder insights](https://api.volt3.io/v1/collections/skulrz-pfp/holders). Use the snapshot date. Divide shared wallets by the subject’s wallet count. Activity covers recorded NFT sales across collections. Coverage excludes compressed NFTs and off-curve owners. Missing data is unknown. |
 | What sold recently? | `get_collection_sales`, or `get_recent_sales` across Volt |
 | One NFT by its mint address, or who holds it | `get_nft` (its `ownership`), then `get_nft_sales` for its sale history |

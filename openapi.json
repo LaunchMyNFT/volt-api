@@ -3,8 +3,8 @@
   "info": {
     "title": "Volt NFT marketplace read API",
     "version": "1",
-    "summary": "Read-only Solana NFT market data: collections, floors, listings, traits, offers, sales, holder insights and wallets.",
-    "description": "Volt (https://www.volt3.io) aggregates Solana NFT listings and offers across marketplaces (Magic Eden, Tensor and others) and indexes sales on-chain.\n\nThis API serves the same data the site shows, read-only, as JSON. No account is needed; a free API key (see the docs) raises the rate limits.\n\nPrices are given in lamports (integer) and SOL (number). Times are ISO 8601 UTC. Lists are paged with an opaque `next_cursor`.\n\nEvery answer comes from Volt's own index; nothing is fetched from the chain or other marketplaces while you wait. Fields such as `index_state` say how complete a collection's data is.\n\nData endpoints accept only the query parameters documented for them, each once: anything else is answered 400 invalid_parameter.",
+    "summary": "Read-only Solana NFT market data: collections, floors, listings, traits, offers, sales, holder insights, community activity and wallets.",
+    "description": "Volt (https://www.volt3.io) aggregates Solana NFT listings and offers across marketplaces (Magic Eden, Tensor and others) and indexes sales on-chain.\n\nThis API serves the same data the site shows, read-only, as JSON. No account is needed; a free API key (see the docs) raises the rate limits.\n\nPrices are given in lamports (integer) and SOL (number). Times are ISO 8601 UTC. Use `next_page` for community and holder rankings and `next_cursor` for cursor-based lists.\n\nEvery answer comes from Volt's own index; nothing is fetched from the chain or other marketplaces while you wait. Fields such as `index_state` say how complete a collection's data is.\n\nData endpoints accept only the query parameters documented for them, each once: anything else is answered 400 invalid_parameter.",
     "termsOfService": "https://www.volt3.io/developers#terms",
     "contact": {
       "name": "Volt",
@@ -796,6 +796,138 @@
                   ],
                   "truncated": true,
                   "net_includes_royalty": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/communities": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "listCommunities",
+        "summary": "Rank NFT communities by holder activity",
+        "description": "Daily rankings of tracked collections with at least 100 holder wallets. Sort by each category’s share of wallets, then by wallet count descending and raw collection address ascending. Compare as_of across pages. A minters ranking returns 503 if mint history does not cover the window. Counts refer to distinct current holders of confirmed Core and Token Metadata NFTs, using the same wallet rules as /holders. Activity covers any Solana NFT collection in Volt’s records. A wallet can buy, sell and mint in the same window and counts once toward active. When a window lacks complete mint history, minters is null and active, collectors and dormant use trades alone. A missing or expired snapshot returns 503 community_unavailable.",
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "description": "Trailing activity window ending at as_of.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "7d",
+                "30d",
+                "90d"
+              ],
+              "default": "7d"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Rank by the share of current holders in this category, highest first.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "buyers",
+                "sellers",
+                "minters",
+                "collectors",
+                "dormant"
+              ],
+              "default": "active"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page of 25 communities. Follow next_page until null.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of community rankings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityBoard"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/collections/{id}/community": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "getCollectionCommunity",
+        "summary": "NFT activity of a collection’s current holders",
+        "description": "Daily activity over the trailing 7, 30 and 90 days, including the top collections bought and minted by these wallets. Rankings may include the community’s own collection. Available for tracked verified collection groups, including those below the rankings threshold. Counts refer to distinct current holders of confirmed Core and Token Metadata NFTs, using the same wallet rules as /holders. Activity covers any Solana NFT collection in Volt’s records. A wallet can buy, sell and mint in the same window and counts once toward active. When a window lacks complete mint history, minters is null and active, collectors and dormant use trades alone. A missing or expired snapshot returns 503 community_unavailable.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Volt collection id or on-chain collection address.",
+            "example": "mad-lads-j1s9",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One collection’s community activity.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityActivity"
                 }
               }
             }
@@ -2953,6 +3085,622 @@
           }
         }
       },
+      "CommunityBoard": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as_of",
+          "mint_coverage_since",
+          "repairing",
+          "window",
+          "sort",
+          "page",
+          "min_wallets",
+          "total",
+          "next_page",
+          "rows"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC cutoff for this daily holder snapshot."
+          },
+          "mint_coverage_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Start of available mint history in UTC. Null when unavailable. A window must be fully covered to include mints."
+          },
+          "repairing": {
+            "type": "boolean",
+            "description": "An ownership index has pending repairs. Only confirmed holdings count."
+          },
+          "window": {
+            "type": "string",
+            "enum": [
+              "7d",
+              "30d",
+              "90d"
+            ],
+            "default": "7d",
+            "description": "Trailing activity window ending at as_of."
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "active",
+              "buyers",
+              "sellers",
+              "minters",
+              "collectors",
+              "dormant"
+            ],
+            "default": "active",
+            "description": "Rank by the share of current holders in this category, highest first."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "default": 1,
+            "description": "Page of 25 communities. Follow next_page until null."
+          },
+          "min_wallets": {
+            "type": "integer",
+            "const": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 25000000,
+            "description": "Eligible communities across all pages."
+          },
+          "next_page": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 2,
+            "maximum": 1000000
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 25,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rank",
+                "id",
+                "address",
+                "name",
+                "wallets",
+                "active",
+                "buyers",
+                "sellers",
+                "minters",
+                "collectors",
+                "dormant"
+              ],
+              "properties": {
+                "rank": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_:.-]{1,96}$"
+                },
+                "address": {
+                  "type": "string",
+                  "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "wallets": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 9007199254740991,
+                  "description": "Distinct current holder wallets. Divide each activity count by this number to get its share."
+                },
+                "active": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Distinct wallets that bought, sold or minted any NFT. Trades only when minters is null."
+                },
+                "buyers": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Wallets that bought at least one NFT."
+                },
+                "sellers": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Wallets that sold at least one NFT."
+                },
+                "minters": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Wallets that signed and received an NFT mint. Null when mint history is incomplete."
+                },
+                "collectors": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Wallets that bought or minted without selling. Buyers without sales when minters is null."
+                },
+                "dormant": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Wallets with no observed activity. When minters is null, this includes wallets that only minted."
+                }
+              }
+            }
+          }
+        }
+      },
+      "CommunityActivity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as_of",
+          "mint_coverage_since",
+          "repairing",
+          "id",
+          "address",
+          "name",
+          "wallets",
+          "windows"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC cutoff for this daily holder snapshot."
+          },
+          "mint_coverage_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Start of available mint history in UTC. Null when unavailable. A window must be fully covered to include mints."
+          },
+          "repairing": {
+            "type": "boolean",
+            "description": "An ownership index has pending repairs. Only confirmed holdings count."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_:.-]{1,96}$"
+          },
+          "address": {
+            "type": "string",
+            "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "wallets": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Distinct current holder wallets. Divide each activity count by this number to get its share."
+          },
+          "windows": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "7d",
+              "30d",
+              "90d"
+            ],
+            "properties": {
+              "7d": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "active",
+                  "buyers",
+                  "sellers",
+                  "minters",
+                  "collectors",
+                  "dormant",
+                  "top_buys",
+                  "top_mints"
+                ],
+                "properties": {
+                  "active": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Distinct wallets that bought, sold or minted any NFT. Trades only when minters is null."
+                  },
+                  "buyers": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that bought at least one NFT."
+                  },
+                  "sellers": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that sold at least one NFT."
+                  },
+                  "minters": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that signed and received an NFT mint. Null when mint history is incomplete."
+                  },
+                  "collectors": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that bought or minted without selling. Buyers without sales when minters is null."
+                  },
+                  "dormant": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets with no observed activity. When minters is null, this includes wallets that only minted."
+                  },
+                  "top_buys": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "address",
+                        "name",
+                        "wallets"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_:.-]{1,96}$"
+                        },
+                        "address": {
+                          "type": "string",
+                          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "wallets": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "description": "Tracked collections ranked by distinct buyers in this community. At least three buyers per collection."
+                  },
+                  "top_mints": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "maxItems": 8,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "address",
+                        "name",
+                        "wallets"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_:.-]{1,96}$"
+                        },
+                        "address": {
+                          "type": "string",
+                          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "wallets": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "description": "Tracked collections ranked by distinct minters in this community. At least three minters per collection. Null when mint history is incomplete."
+                  }
+                }
+              },
+              "30d": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "active",
+                  "buyers",
+                  "sellers",
+                  "minters",
+                  "collectors",
+                  "dormant",
+                  "top_buys",
+                  "top_mints"
+                ],
+                "properties": {
+                  "active": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Distinct wallets that bought, sold or minted any NFT. Trades only when minters is null."
+                  },
+                  "buyers": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that bought at least one NFT."
+                  },
+                  "sellers": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that sold at least one NFT."
+                  },
+                  "minters": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that signed and received an NFT mint. Null when mint history is incomplete."
+                  },
+                  "collectors": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that bought or minted without selling. Buyers without sales when minters is null."
+                  },
+                  "dormant": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets with no observed activity. When minters is null, this includes wallets that only minted."
+                  },
+                  "top_buys": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "address",
+                        "name",
+                        "wallets"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_:.-]{1,96}$"
+                        },
+                        "address": {
+                          "type": "string",
+                          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "wallets": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "description": "Tracked collections ranked by distinct buyers in this community. At least three buyers per collection."
+                  },
+                  "top_mints": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "maxItems": 8,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "address",
+                        "name",
+                        "wallets"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_:.-]{1,96}$"
+                        },
+                        "address": {
+                          "type": "string",
+                          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "wallets": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "description": "Tracked collections ranked by distinct minters in this community. At least three minters per collection. Null when mint history is incomplete."
+                  }
+                }
+              },
+              "90d": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "active",
+                  "buyers",
+                  "sellers",
+                  "minters",
+                  "collectors",
+                  "dormant",
+                  "top_buys",
+                  "top_mints"
+                ],
+                "properties": {
+                  "active": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Distinct wallets that bought, sold or minted any NFT. Trades only when minters is null."
+                  },
+                  "buyers": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that bought at least one NFT."
+                  },
+                  "sellers": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that sold at least one NFT."
+                  },
+                  "minters": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that signed and received an NFT mint. Null when mint history is incomplete."
+                  },
+                  "collectors": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets that bought or minted without selling. Buyers without sales when minters is null."
+                  },
+                  "dormant": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Wallets with no observed activity. When minters is null, this includes wallets that only minted."
+                  },
+                  "top_buys": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "address",
+                        "name",
+                        "wallets"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_:.-]{1,96}$"
+                        },
+                        "address": {
+                          "type": "string",
+                          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "wallets": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "description": "Tracked collections ranked by distinct buyers in this community. At least three buyers per collection."
+                  },
+                  "top_mints": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "maxItems": 8,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "address",
+                        "name",
+                        "wallets"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_:.-]{1,96}$"
+                        },
+                        "address": {
+                          "type": "string",
+                          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "wallets": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "description": "Tracked collections ranked by distinct minters in this community. At least three minters per collection. Null when mint history is incomplete."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "HolderInsights": {
         "type": "object",
         "additionalProperties": false,
@@ -5012,6 +5760,7 @@
                   "traits_refreshing",
                   "traits_unavailable",
                   "holders_unavailable",
+                  "community_unavailable",
                   "index_unavailable"
                 ],
                 "description": "Stable machine-readable code. New codes may be added; treat unknown ones like the HTTP status."
