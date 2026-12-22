@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 
+- Added optional `holder_page` to the holder endpoint and MCP tool for up to 50 ranked wallets, ten per page. Updated the OpenAPI snapshot, skill and manifests for 1.6.0.
+
 - Added `GET /v1/collections/{id}/holders` and `get_collection_holders` for daily NFT holder distribution, concentration, collection overlap and trading activity.
 - Added the snapshot time and counting rules to the market data skill. Missing reports return HTTP 503 with `holders_unavailable`.
 - Updated the OpenAPI snapshot, MCP server manifest and Claude Code plugin for 1.5.0.
