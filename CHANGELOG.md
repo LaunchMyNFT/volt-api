@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22
+
+- Added `GET /v1/collections/{id}/holders` and `get_collection_holders` for daily NFT holder distribution, concentration, collection overlap and trading activity.
+- Added the snapshot time and counting rules to the market data skill. Missing reports return HTTP 503 with `holders_unavailable`.
+- Updated the OpenAPI snapshot, MCP server manifest and Claude Code plugin for 1.5.0.
+
 ## 2026-12-19
 
 - REST: MPL Core assets have `frozen` and `delegate` in `GET /v1/wallets/{address}/nfts` rows and in `GET /v1/nfts/{mint}` `ownership`. `frozen` is true when a FreezeDelegate or PermanentFreezeDelegate plugin is frozen, on the asset or on its collection (an asset's own plugin replaces its collection's plugin of the same type). `delegate` is the asset's TransferDelegate authority; permanent delegates set by the creator are not reported. Both stay null while the index is still reading the plugins, or when it is not sure of them.
