@@ -3,7 +3,7 @@
   "info": {
     "title": "Volt NFT marketplace read API",
     "version": "1",
-    "summary": "Read-only Solana NFT market data: collections, floors, listings, traits, offers, sales and wallets.",
+    "summary": "Read-only Solana NFT market data: collections, floors, listings, traits, offers, sales, holder insights and wallets.",
     "description": "Volt (https://www.volt3.io) aggregates Solana NFT listings and offers across marketplaces (Magic Eden, Tensor and others) and indexes sales on-chain.\n\nThis API serves the same data the site shows, read-only, as JSON. No account is needed; a free API key (see the docs) raises the rate limits.\n\nPrices are given in lamports (integer) and SOL (number). Times are ISO 8601 UTC. Lists are paged with an opaque `next_cursor`.\n\nEvery answer comes from Volt's own index; nothing is fetched from the chain or other marketplaces while you wait. Fields such as `index_state` say how complete a collection's data is.\n\nData endpoints accept only the query parameters documented for them, each once: anything else is answered 400 invalid_parameter.",
     "termsOfService": "https://www.volt3.io/developers#terms",
     "contact": {
@@ -77,7 +77,7 @@
                 "example": {
                   "name": "Volt NFT marketplace read API",
                   "api_version": "1",
-                  "description": "Read-only Solana NFT market data from Volt (https://www.volt3.io): collections, floors, listings, traits, offers, sales and wallets. No account needed; a free API key raises the limits.",
+                  "description": "Read-only Solana NFT market data from Volt (https://www.volt3.io): collections, floors, listings, traits, offers, sales, holder insights and wallets. No account needed; a free API key raises the limits.",
                   "links": {
                     "openapi": "https://api.volt3.io/v1/openapi.json",
                     "docs": "https://www.volt3.io/developers",
@@ -818,6 +818,57 @@
         }
       }
     },
+    "/collections/{id}/holders": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "getCollectionHolders",
+        "summary": "Holder distribution, concentration, NFT trading activity and overlap",
+        "description": "Daily snapshot of distinct on-curve owners of confirmed Core and Token Metadata NFTs. Excludes compressed assets, pending ownership, off-curve accounts and the system address. An address may represent a custodian. Sales cover all collections in Volt’s archive. Counts refer to the current holders at as_of. Use wallets for the denominator of overlap and activity, nfts for the top ten share. These counts differ from supply and original mints. A missing or expired snapshot returns 503 holders_unavailable.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Volt collection id or on-chain collection address.",
+            "example": "mad-lads-j1s9",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregate holder snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolderInsights"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
     "/collections/{id}/history": {
       "get": {
         "tags": [
@@ -933,7 +984,7 @@
         ],
         "operationId": "listCollectionSales",
         "summary": "A collection's sales",
-        "description": "Completed sales of a collection's NFTs, newest first, from Volt's on-chain sales archive (complete history, including collections Volt no longer tracks live): price, marketplace, buyer, seller and time.",
+        "description": "Completed NFT sales from Volt's on-chain archive, newest first, including collections no longer tracked live. Each sale includes the current NFT name and the buyer’s SOL payment when known. Trading volume uses the recorded sale price.",
         "parameters": [
           {
             "name": "id",
@@ -1852,7 +1903,7 @@
         ],
         "operationId": "listWalletNfts",
         "summary": "The NFTs a wallet holds",
-        "description": "The NFTs this wallet holds, from Volt's on-disk index of NFT state, optionally only those of the collections you list. Check coverage.standards for MPL Core and classic SPL Token Metadata coverage, including programmable NFTs. A zero count speaks only for the served standards. Rows are NFTs that are not burnt and whose holder is confirmed, ordered by collection address, then mint, as raw bytes (stable for paging, not alphabetical). To learn that a wallet holds none of some collections, use one response: ask with collections and read complete true with counts.total 0 (a single collection's count of 0 says it for that collection only). Each page is its own snapshot, so paging to the end proves nothing about absence. Holdings are as of coverage.published_through, a past slot: check them again on-chain before granting anything on them. Answers 503 index_unavailable while the index is being rebuilt.",
+        "description": "MPL Core, classic SPL Token Metadata and scoped compressed holdings in collection order, regular before compressed within each collection, then mint (raw bytes). Collections and creators are alternatives. For compressed absence require a first-page zero and a known, non-partial compressed_filters set. A zero applies only to that set at standards.compressed.through. Each page is a separate snapshot. Gates use coverage.gate and its first-page counts by standard. Use a separate Token Metadata check unless its gate verdict is complete. Verify on-chain before granting access.",
         "parameters": [
           {
             "name": "address",
@@ -1869,9 +1920,40 @@
             "name": "collections",
             "in": "query",
             "required": false,
-            "description": "Only NFTs of these collections: 1 to 50 on-chain collection addresses (MPL Core collection accounts or verified Token Metadata collection mints), comma-separated, each once. A Volt collection id is not accepted here; a tracked collection's address is in addresses of /collections/{id}.",
+            "description": "Only NFTs of these collections: 1 to 50 on-chain collection addresses (MPL Core collection accounts or verified Token Metadata or compressed collection mints), comma-separated, each once. A Volt collection id is not accepted here; a tracked collection's address is in addresses of /collections/{id}.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "creators",
+            "in": "query",
+            "required": false,
+            "description": "1 to 50 unique verified creator addresses, comma-separated. Matches verified creators of compressed and indexed Token Metadata NFTs.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "description": "1 to 50 unique gate addresses, comma-separated. Requires match and excludes collections and creators.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "match",
+            "in": "query",
+            "required": false,
+            "description": "LaunchMyNFT gate mode. Both accept undelegated compressed NFTs by verified creator. Both accept Token Metadata verified creators. Only gate also accepts Core collections and verified Token Metadata collections with a creator list.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gate",
+                "gate_minter"
+              ]
             }
           },
           {
@@ -1890,7 +1972,7 @@
             "name": "cursor",
             "in": "query",
             "required": false,
-            "description": "next_cursor from the previous page (same address and collections only).",
+            "description": "next_cursor from the previous page (same address and filters only).",
             "schema": {
               "type": "string"
             }
@@ -2859,6 +2941,165 @@
           }
         }
       },
+      "HolderInsights": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address",
+          "as_of",
+          "coverage",
+          "wallets",
+          "nfts",
+          "distribution",
+          "top_ten_nfts",
+          "active",
+          "also_hold"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC database snapshot time. Refreshed daily."
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "core_slot",
+              "token_metadata_slot",
+              "repairing",
+              "collections",
+              "excluded_nfts"
+            ],
+            "properties": {
+              "core_slot": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "token_metadata_slot": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "repairing": {
+                "type": "boolean",
+                "description": "Either index has pending repairs. Only confirmed holdings count."
+              },
+              "collections": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Tracked collection addresses with at least one qualifying holder in this snapshot."
+              },
+              "excluded_nfts": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Confirmed NFTs excluded because their owner is off curve or the system address."
+              }
+            }
+          },
+          "wallets": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Distinct on-curve owner addresses. A person may control multiple addresses."
+          },
+          "nfts": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "NFTs owned by those addresses, not total supply."
+          },
+          "distribution": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "one",
+              "two_to_five",
+              "six_to_ten",
+              "eleven_plus"
+            ],
+            "properties": {
+              "one": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "two_to_five": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "six_to_ten": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "eleven_plus": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "top_ten_nfts": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "NFTs owned by the ten largest included addresses, or all if fewer."
+          },
+          "active": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "7d",
+              "30d",
+              "90d"
+            ],
+            "properties": {
+              "7d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "30d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "90d": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "description": "Current holders seen as buyer or seller in any NFT sale in Volt’s archive in each trailing window. Null when the archive has no sale in the past day."
+          },
+          "also_hold": {
+            "type": "array",
+            "maxItems": 8,
+            "description": "Other tracked collections ranked by shared wallets, minimum three. Divide shared_wallets by wallets for the percentage.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "address",
+                "name",
+                "shared_wallets"
+              ],
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "shared_wallets": {
+                  "type": "integer",
+                  "minimum": 3
+                }
+              }
+            }
+          }
+        }
+      },
       "History": {
         "type": "object",
         "additionalProperties": false,
@@ -3092,14 +3333,159 @@
                 "$ref": "#/components/schemas/NftOwnership"
               },
               {
+                "$ref": "#/components/schemas/CompressedOwnership"
+              },
+              {
                 "type": "null"
               }
             ],
-            "description": "Who holds the NFT, from Volt's NFT state index (MPL Core and classic SPL Token Metadata, programmable included). Null when the index has no Core asset or Token Metadata NFT at this mint (or unknown: see ownership_known)."
+            "description": "Current ownership from the state index. Check ownership_known when this is null."
+          },
+          "ownership_reason": {
+            "type": "string",
+            "enum": [
+              "tree_not_published"
+            ]
           },
           "ownership_known": {
             "type": "boolean",
             "description": "False while the index cannot answer for this NFT (being built, rebuilt or unreachable): ownership is then null without meaning the mint is not an NFT."
+          }
+        }
+      },
+      "CompressedOrigin": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tree",
+          "leaf_index"
+        ],
+        "properties": {
+          "tree": {
+            "type": "string"
+          },
+          "leaf_index": {
+            "type": "integer"
+          }
+        }
+      },
+      "CompressedOwnership": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "standard",
+          "state",
+          "tree",
+          "leaf_index",
+          "through",
+          "seq"
+        ],
+        "properties": {
+          "standard": {
+            "type": "string",
+            "enum": [
+              "compressed"
+            ]
+          },
+          "tree": {
+            "type": "string"
+          },
+          "leaf_index": {
+            "type": "integer"
+          },
+          "through": {
+            "type": "integer"
+          },
+          "seq": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Decimal sequence number, if observed."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "live",
+              "empty",
+              "unknown"
+            ]
+          },
+          "owner_known": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delegate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "frozen": {
+            "type": "boolean"
+          },
+          "metadata_known": {
+            "type": "boolean"
+          },
+          "collection": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verified_creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "empty_reason": {
+            "type": "string"
+          },
+          "last_holder": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "claim": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "description": "Unverified DAS evidence.",
+            "properties": {
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "owner": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
           }
         }
       },
@@ -3117,6 +3503,16 @@
           "published_through"
         ],
         "properties": {
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompressedOrigin"
+              },
+              {
+                "$ref": "#/components/schemas/CompressedOwnership"
+              }
+            ]
+          },
           "standard": {
             "type": "string",
             "enum": [
@@ -3535,6 +3931,32 @@
               "null"
             ]
           },
+          "ineligible": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mint",
+                "reason"
+              ],
+              "properties": {
+                "mint": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "delegated"
+                  ]
+                }
+              }
+            }
+          },
+          "ineligible_truncated": {
+            "type": "boolean"
+          },
           "counts": {
             "type": [
               "object",
@@ -3579,6 +4001,46 @@
                   }
                 }
               },
+              "ids": {
+                "type": "array",
+                "description": "Gate matches per requested ID in request order, including zeros. A mint counts once per matching ID. Check coverage.gate for completeness.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "count"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "creators": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "creator",
+                    "count"
+                  ],
+                  "properties": {
+                    "creator": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
               "collections_truncated": {
                 "type": "boolean",
                 "description": "The wallet holds NFTs in more collections than listed. A collection that is not listed is then unknown, not zero."
@@ -3587,7 +4049,7 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "True when this answer is everything the index can establish for the served standards at coverage.published_through. When false (incomplete_reasons says why), absence is unknown, and after a gap a row can be out of date too."
+            "description": "Applies only to regular holdings at coverage.published_through. For gates use coverage.gate instead. When false (incomplete_reasons says why), absence is unknown, and after a gap a row can be out of date too."
           },
           "incomplete_reasons": {
             "type": "array",
@@ -3599,7 +4061,11 @@
                 "unsettled",
                 "refreshing",
                 "missing_token_record",
-                "pagination_unavailable"
+                "pagination_unavailable",
+                "token_metadata_creators_not_indexed",
+                "token_metadata_creators_partial",
+                "compressed_filter_partial",
+                "gate_by_standard"
               ]
             }
           },
@@ -3629,8 +4095,19 @@
             "type": "string",
             "enum": [
               "core",
-              "token_metadata"
+              "token_metadata",
+              "compressed"
             ]
+          },
+          "tree": {
+            "type": "string"
+          },
+          "leaf_index": {
+            "type": "integer"
+          },
+          "creators_unknown": {
+            "type": "boolean",
+            "description": "Potential Token Metadata gate match requiring an independent creator check."
           },
           "programmable": {
             "type": "boolean",
@@ -3710,6 +4187,58 @@
           }
         }
       },
+      "CompressedFilter": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address",
+          "kind",
+          "set",
+          "set_as_of",
+          "trees",
+          "partial",
+          "partial_reasons"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "creator",
+              "collection"
+            ]
+          },
+          "set": {
+            "type": "string",
+            "enum": [
+              "gate_trees",
+              "discovered",
+              "indexed_trees",
+              "unknown"
+            ]
+          },
+          "set_as_of": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trees": {
+            "type": "integer"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "partial_reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "NftCoverage": {
         "type": "object",
         "additionalProperties": false,
@@ -3723,9 +4252,97 @@
           "unsettled_truncated"
         ],
         "properties": {
+          "compressed_filters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompressedFilter"
+            }
+          },
+          "compressed_unsettled": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mint",
+                "tree"
+              ],
+              "properties": {
+                "mint": {
+                  "type": "string"
+                },
+                "tree": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "compressed_unsettled_truncated": {
+            "type": "boolean"
+          },
+          "gate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "compressed",
+              "core",
+              "token_metadata",
+              "counts"
+            ],
+            "properties": {
+              "compressed": {
+                "type": "string",
+                "enum": [
+                  "complete",
+                  "partial"
+                ],
+                "description": "Complete only across the successful creator searches in compressed_filters."
+              },
+              "core": {
+                "type": "string",
+                "enum": [
+                  "complete",
+                  "partial",
+                  "not_accepted"
+                ]
+              },
+              "token_metadata": {
+                "type": "string",
+                "enum": [
+                  "not_indexed",
+                  "partial",
+                  "complete"
+                ]
+              },
+              "counts": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "required": [
+                  "core",
+                  "compressed"
+                ],
+                "description": "Matching holdings in this snapshot across all pages. Null on later pages or above budget. Absence requires a zero and complete coverage for that standard.",
+                "properties": {
+                  "core": {
+                    "type": "integer"
+                  },
+                  "compressed": {
+                    "type": "integer"
+                  },
+                  "token_metadata": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          },
           "published_through": {
             "type": "integer",
-            "description": "Every served standard has processed capture through at least this slot. Individual standards can be ahead. It is in the past; /status has the chain's slot and the indexer's heartbeat age to compare with."
+            "description": "Every served regular standard has processed capture through at least this slot. Individual standards can be ahead. It is in the past; /status has the chain's slot and the indexer's heartbeat age to compare with."
           },
           "captured_through": {
             "type": [
@@ -3812,7 +4429,41 @@
                 "$ref": "#/components/schemas/NftStandardNotServed"
               },
               "compressed": {
-                "$ref": "#/components/schemas/NftStandardNotServed"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/NftStandardNotServed"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "served",
+                      "through",
+                      "published_age_seconds",
+                      "stale"
+                    ],
+                    "properties": {
+                      "served": {
+                        "type": "boolean"
+                      },
+                      "through": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "published_age_seconds": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "stale": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                ]
               }
             }
           },
@@ -4012,7 +4663,31 @@
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "Recorded sale price in SOL used for volume. This may differ from the buyer’s payment."
+          },
+          "nft_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Collection sales only. Current indexed NFT name, or null when unavailable. Use mint for identity."
+          },
+          "buyer_cost_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Collection sales only. Buyer payment for this trade including buyer-side fees and royalties, excluding network fees. Null for token-priced sales or when payment evidence is unavailable."
+          },
+          "buyer_cost_sol": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Collection sales only. The same buyer payment in SOL, or null when unknown."
           },
           "currency": {
             "anyOf": [
@@ -4257,6 +4932,7 @@
                   "temporarily_unavailable",
                   "traits_refreshing",
                   "traits_unavailable",
+                  "holders_unavailable",
                   "index_unavailable"
                 ],
                 "description": "Stable machine-readable code. New codes may be added; treat unknown ones like the HTTP status."

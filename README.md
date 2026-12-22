@@ -14,6 +14,8 @@ Read-only Solana NFT market data from [Volt](https://www.volt3.io), as a JSON RE
 
 With HTTP access, [search for a collection](https://api.volt3.io/v1/collections/search?q=skulrz), [read the floor and trading totals](https://api.volt3.io/v1/collections/skulrz-pfp) and [check individual sales](https://api.volt3.io/v1/collections/skulrz-pfp/sales?limit=5) directly. No install, wallet, account or API key required.
 
+For daily [holder insights](https://api.volt3.io/v1/collections/skulrz-pfp/holders), use `GET /v1/collections/{id}/holders` or the MCP tool `get_collection_holders`. The [market report](https://www.volt3.io/stats/skulrz-pfp#holders) shows the same data when available. Cite `as_of` and check coverage. Overlap counts shared wallets. Activity counts current holders who bought or sold any NFT tracked by Volt in the last 7, 30 or 90 days. Missing data is unknown.
+
 For mint information, [match the public collection address to LaunchMyNFT](skills/volt-nft-market-data/SKILL.md#public-market-data-without-a-connector). Keep the count minted through the launch, its configured limit and Volt's current supply separate. A creator can self-mint additional items later.
 
 ## Quickstart
@@ -44,7 +46,7 @@ More in [`examples/`](examples).
 
 For agents with MCP support, the server and skill are optional ways to use the same public data.
 
-1. **The MCP server** gives the agent read-only tools over the same data: search and top collections, collection summary, listings, traits, offers, collection sales, floor history, single NFTs and their sales, recent sales, a wallet's listings, offers and sales, and the NFTs a wallet holds. Add `https://api.volt3.io/mcp` as a remote MCP server (Streamable HTTP). No sign-in is needed.
+1. **The MCP server** gives the agent read-only tools over the same data: search and top collections, collection summary, daily holder insights, listings, traits, offers, collection sales, floor history, single NFTs and their sales, recent sales, a wallet's listings, offers and sales, and the NFTs a wallet holds. Add `https://api.volt3.io/mcp` as a remote MCP server (Streamable HTTP). No sign-in is needed.
 2. **The Agent Skill** in [`skills/volt-nft-market-data`](skills/volt-nft-market-data/SKILL.md) teaches the agent how to use those tools well: which tool answers which question, what all-in and net prices mean, how to page, when an answer is partial. Copy the folder into your agent's skills folder (`.agents/skills/` is read by several agents).
 
 | Agent | Add the MCP server | Skills folder (user / project) |
