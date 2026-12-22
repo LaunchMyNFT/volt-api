@@ -824,8 +824,8 @@
           "collections"
         ],
         "operationId": "getCollectionHolders",
-        "summary": "Holder distribution, concentration, NFT trading activity and overlap",
-        "description": "Daily snapshot of distinct on-curve owners of confirmed Core and Token Metadata NFTs. Excludes compressed assets, pending ownership, off-curve accounts and the system address. An address may represent a custodian. Sales cover all collections in Volt’s archive. Counts refer to the current holders at as_of. Use wallets for the denominator of overlap and activity, nfts for the top ten share. These counts differ from supply and original mints. A missing or expired snapshot returns 503 holders_unavailable.",
+        "summary": "Top holders, distribution, concentration, NFT trading activity and overlap",
+        "description": "Use holder_page for ten ranked wallets at a time, up to 50. Follow top_holders.next_page until null and compare as_of between pages. Daily snapshot of distinct on-curve owners of confirmed Core and Token Metadata NFTs. Excludes compressed assets, pending ownership, off-curve accounts and the system address. An address may represent a custodian. Sales cover all collections in Volt’s archive. Counts refer to the current holders at as_of. Use wallets for the denominator of overlap and activity, nfts for the top ten share. These counts differ from supply and original mints. A missing or expired snapshot returns 503 holders_unavailable.",
         "parameters": [
           {
             "name": "id",
@@ -838,11 +838,23 @@
               "minLength": 1,
               "maxLength": 96
             }
+          },
+          {
+            "name": "holder_page",
+            "in": "query",
+            "required": false,
+            "description": "Top holder page, ten addresses per page. An empty page means no more ranked wallets.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "default": 1
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Aggregate holder snapshot.",
+            "description": "Holder snapshot and ranked public wallets.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3097,6 +3109,73 @@
                 }
               }
             }
+          },
+          "top_holders": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "total",
+              "page",
+              "next_page",
+              "rows"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "description": "Number ranked across all pages."
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "next_page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 2,
+                "maximum": 5
+              },
+              "rows": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "wallet",
+                    "nfts",
+                    "rank",
+                    "share_pct"
+                  ],
+                  "properties": {
+                    "wallet": {
+                      "type": "string",
+                      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                    },
+                    "nfts": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "rank": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 50
+                    },
+                    "share_pct": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Percent of NFTs held by included wallets, rounded to six decimals."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Up to 50 public owner addresses by NFT count, ties by ascending raw address bytes. Ten rows per page. Absent on snapshots predating rankings."
           }
         }
       },

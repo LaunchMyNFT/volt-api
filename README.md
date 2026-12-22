@@ -16,6 +16,8 @@ With HTTP access, [search for a collection](https://api.volt3.io/v1/collections/
 
 For daily [holder insights](https://api.volt3.io/v1/collections/skulrz-pfp/holders), use `GET /v1/collections/{id}/holders` or the MCP tool `get_collection_holders`. The [market report](https://www.volt3.io/stats/skulrz-pfp#holders) shows the same data when available. Cite `as_of` and check coverage. Overlap counts shared wallets. Activity counts current holders who bought or sold any NFT tracked by Volt in the last 7, 30 or 90 days. Missing data is unknown.
 
+The daily snapshot can include up to 50 top wallets. Each page of `top_holders.rows` shows up to ten wallets with `rank`, `wallet`, `nfts` and `share_pct`. Share uses NFTs in eligible wallets as the denominator. Start with page 1 (the default), then pass `top_holders.next_page` as `holder_page` to [REST](https://api.volt3.io/v1/collections/skulrz-pfp/holders?holder_page=2) or MCP until it is null. Restart from page 1 if `as_of` changes. Older snapshots may omit the ranking.
+
 For mint information, [match the public collection address to LaunchMyNFT](skills/volt-nft-market-data/SKILL.md#public-market-data-without-a-connector). Keep the count minted through the launch, its configured limit and Volt's current supply separate. A creator can self-mint additional items later.
 
 ## Quickstart
