@@ -825,8 +825,22 @@
         ],
         "operationId": "listCommunities",
         "summary": "Rank NFT communities by holder activity",
-        "description": "Daily rankings of tracked collections with at least 100 holder wallets. Sort by each category’s share of wallets, then by wallet count descending and raw collection address ascending. Compare as_of across pages. A minters ranking returns 503 if mint history does not cover the window. Counts refer to distinct current holder wallets across NFT collections in Volt’s records. Eligible holders own confirmed Core or Token Metadata NFTs. Compressed holdings and off-curve or system owners are excluded. Supported compressed mints can still count as activity. Volt counts signed recipients of supported Core, Token Metadata and Bubblegum mints across Solana launchpads. Counts can miss custodial mints, print editions and multi-transaction flows even with a full window. A wallet can buy, sell and mint in the same window and counts once toward active. When a window lacks complete mint history, minters is null and active, collectors and dormant use trades alone. A missing or expired snapshot returns 503 community_unavailable.",
+        "description": "Daily rankings of tracked collections with at least 100 holder wallets. Sort by each category’s share of wallets, then by wallet count descending and raw collection address ascending. Compare as_of across pages. A minters ranking returns 503 if mint history does not cover the window. Counts refer to distinct current holder wallets. By default only activity in other tracked verified collections counts. Set scope=all to include the community’s own collection and unattributed events. Eligible holders own confirmed Core or Token Metadata NFTs. Compressed holdings and off-curve or system owners are excluded. Supported compressed mints can still count as activity. Volt counts signed recipients of supported Core, Token Metadata and Bubblegum mints across Solana launchpads. Counts can miss custodial mints, print editions and multi-transaction flows even with a full window. A wallet can buy, sell and mint in the same window and counts once toward active. When a window lacks complete mint history, minters is null and active, collectors and dormant use trades alone. A missing or expired snapshot returns 503 community_unavailable.",
         "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "other counts activity in other verified collections tracked by Volt. all includes the holder community’s own collection and events without a verified collection.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "other",
+                "all"
+              ],
+              "default": "other"
+            }
+          },
           {
             "name": "window",
             "in": "query",
@@ -913,7 +927,7 @@
         ],
         "operationId": "getCollectionCommunity",
         "summary": "NFT activity of a collection’s current holders",
-        "description": "Daily activity over the trailing 7, 30 and 90 days, including the top collections bought and minted by these wallets. Rankings may include the community’s own collection. Available for tracked verified collection groups, including those below the rankings threshold. Counts refer to distinct current holder wallets across NFT collections in Volt’s records. Eligible holders own confirmed Core or Token Metadata NFTs. Compressed holdings and off-curve or system owners are excluded. Supported compressed mints can still count as activity. Volt counts signed recipients of supported Core, Token Metadata and Bubblegum mints across Solana launchpads. Counts can miss custodial mints, print editions and multi-transaction flows even with a full window. A wallet can buy, sell and mint in the same window and counts once toward active. When a window lacks complete mint history, minters is null and active, collectors and dormant use trades alone. A missing or expired snapshot returns 503 community_unavailable.",
+        "description": "Daily activity over the trailing 7, 30 and 90 days, including the top collections bought and minted by these wallets. Available for tracked verified collection groups, including those below the rankings threshold. Counts refer to distinct current holder wallets. By default only activity in other tracked verified collections counts. Set scope=all to include the community’s own collection and unattributed events. Eligible holders own confirmed Core or Token Metadata NFTs. Compressed holdings and off-curve or system owners are excluded. Supported compressed mints can still count as activity. Volt counts signed recipients of supported Core, Token Metadata and Bubblegum mints across Solana launchpads. Counts can miss custodial mints, print editions and multi-transaction flows even with a full window. A wallet can buy, sell and mint in the same window and counts once toward active. When a window lacks complete mint history, minters is null and active, collectors and dormant use trades alone. A missing or expired snapshot returns 503 community_unavailable.",
         "parameters": [
           {
             "name": "id",
@@ -925,6 +939,21 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 96
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "other counts activity in other verified collections tracked by Volt. all includes the holder community’s own collection and events without a verified collection.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "other",
+                "all"
+              ],
+              "default": "other",
+              "description": "other counts activity in other verified collections tracked by Volt. all includes the holder community’s own collection and events without a verified collection."
             }
           }
         ],
@@ -3106,6 +3135,7 @@
           "as_of",
           "mint_coverage_since",
           "repairing",
+          "scope",
           "window",
           "sort",
           "page",
@@ -3131,6 +3161,15 @@
           "repairing": {
             "type": "boolean",
             "description": "An ownership index has pending repairs. Only confirmed holdings count."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "other",
+              "all"
+            ],
+            "default": "other",
+            "description": "other counts activity in other verified collections tracked by Volt. all includes the holder community’s own collection and events without a verified collection."
           },
           "window": {
             "type": "string",
@@ -3228,7 +3267,7 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991,
-                  "description": "Distinct wallets that bought, sold or minted any NFT. Trades only when minters is null."
+                  "description": "Distinct wallets that bought, sold or minted an NFT in this scope. Trades only when minters is null."
                 },
                 "buyers": {
                   "type": "integer",
@@ -3261,7 +3300,7 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991,
-                  "description": "Wallets with no observed activity. When minters is null, this includes wallets that only minted."
+                  "description": "Wallets with no observed activity in this scope. When minters is null, this includes wallets that only minted."
                 }
               }
             }
@@ -3275,6 +3314,7 @@
           "as_of",
           "mint_coverage_since",
           "repairing",
+          "scope",
           "id",
           "address",
           "name",
@@ -3298,6 +3338,15 @@
           "repairing": {
             "type": "boolean",
             "description": "An ownership index has pending repairs. Only confirmed holdings count."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "other",
+              "all"
+            ],
+            "default": "other",
+            "description": "other counts activity in other verified collections tracked by Volt. all includes the holder community’s own collection and events without a verified collection."
           },
           "id": {
             "type": "string",
@@ -3358,7 +3407,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "Distinct wallets that bought, sold or minted any NFT. Trades only when minters is null."
+            "description": "Distinct wallets that bought, sold or minted an NFT in this scope. Trades only when minters is null."
           },
           "buyers": {
             "type": "integer",
@@ -3391,7 +3440,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "Wallets with no observed activity. When minters is null, this includes wallets that only minted."
+            "description": "Wallets with no observed activity in this scope. When minters is null, this includes wallets that only minted."
           },
           "top_buys": {
             "type": "array",
