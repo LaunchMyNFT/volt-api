@@ -14,6 +14,10 @@ Read-only Solana NFT market data from [Volt](https://www.volt3.io), as a JSON RE
 
 With HTTP access, [search for a collection](https://api.volt3.io/v1/collections/search?q=skulrz), [read the floor and trading totals](https://api.volt3.io/v1/collections/skulrz-pfp) and [check individual sales](https://api.volt3.io/v1/collections/skulrz-pfp/sales?limit=5) directly. No install, wallet, account or API key required.
 
+Compare [Solana NFT communities](https://www.volt3.io/communities) by the share of current holder wallets that trade or mint across collections. Use [the leaderboard](https://api.volt3.io/v1/communities?window=7d&sort=active) or `list_communities`. Choose `7d`, `30d` or `90d` and sort by `active`, `buyers`, `sellers`, `minters`, `collectors` or `dormant`. Rankings require 100 eligible wallets. Pass `next_page` as `page` and compare `as_of` across pages.
+
+To see [what a community buys and mints](https://api.volt3.io/v1/collections/skulrz-pfp/community), call `get_collection_community` with the collection ID. Each eligible wallet counts once per category and once toward active if it bought, sold or minted. Eligible holders own confirmed Core or Token Metadata NFTs. Compressed holdings and off-curve or system owners are excluded. Supported compressed mints can still count as activity. Volt counts signed recipients of supported Core, Token Metadata and Bubblegum mints across Solana launchpads. Counts can miss custodial mints, print editions and multi-transaction flows even with a full window. When `minters` is null, activity uses trades alone and the mint ranking is unavailable for that window. A missing snapshot or an uncovered minter ranking returns HTTP 503. For `community_unavailable`, do not poll. If mint history is incomplete, choose a shorter covered window or sort by `active`. A collection without eligible holders may have no report.
+
 For daily [holder insights](https://api.volt3.io/v1/collections/skulrz-pfp/holders), use `GET /v1/collections/{id}/holders` or the MCP tool `get_collection_holders`. The [market report](https://www.volt3.io/stats/skulrz-pfp#holders) shows the same data when available. Cite `as_of` and check coverage. Overlap counts shared wallets. Activity counts current holders who bought or sold any NFT tracked by Volt in the last 7, 30 or 90 days. Missing data is unknown.
 
 The daily snapshot can include up to 50 top wallets. Each page of `top_holders.rows` shows up to ten wallets with `rank`, `wallet`, `nfts` and `share_pct`. Share uses NFTs in eligible wallets as the denominator. Start with page 1 (the default), then pass `top_holders.next_page` as `holder_page` to [REST](https://api.volt3.io/v1/collections/skulrz-pfp/holders?holder_page=2) or MCP until it is null. Restart from page 1 if `as_of` changes. Older snapshots may omit the ranking.
@@ -48,7 +52,7 @@ More in [`examples/`](examples).
 
 For agents with MCP support, the server and skill are optional ways to use the same public data.
 
-1. **The MCP server** gives the agent read-only tools over the same data: search and top collections, collection summary, daily holder insights, listings, traits, offers, collection sales, floor history, single NFTs and their sales, recent sales, a wallet's listings, offers and sales, and the NFTs a wallet holds. Add `https://api.volt3.io/mcp` as a remote MCP server (Streamable HTTP). No sign-in is needed.
+1. **The MCP server** gives the agent read-only tools over the same data: search and top collections, collection summary, daily holder insights, community rankings, listings, traits, offers, collection sales, floor history, single NFTs and their sales, recent sales, a wallet's listings, offers and sales, and the NFTs a wallet holds. Add `https://api.volt3.io/mcp` as a remote MCP server (Streamable HTTP). No sign-in is needed.
 2. **The Agent Skill** in [`skills/volt-nft-market-data`](skills/volt-nft-market-data/SKILL.md) teaches the agent how to use those tools well: which tool answers which question, what all-in and net prices mean, how to page, when an answer is partial. Copy the folder into your agent's skills folder (`.agents/skills/` is read by several agents).
 
 | Agent | Add the MCP server | Skills folder (user / project) |
@@ -75,8 +79,9 @@ Create a key on your wallet page on [Volt](https://www.volt3.io) (API keys tab) 
 ## Conventions
 
 - Prices are given in lamports (integer) and SOL (number), e.g. `floor_all_in_lamports` and `floor_all_in_sol`. 1 SOL = 1,000,000,000 lamports. "All-in" is what a buyer pays at checkout, fees and royalties included.
-- Lists return `{ "data": [...], "next_cursor": "...", "complete": true }`. Pass `next_cursor` back as `cursor` for the next page. `complete: false` means the answer is partial; when a section says a source is not loaded, missing items mean unknown, not none.
-- Errors return `{ "error": { "code", "message", "docs_url" } }`, with `400` for bad parameters, `404` for unknown ids and `503` when data is temporarily unavailable (retry).
+- Community leaderboards return `rows`. Pass `next_page` as `page` until null.
+- Cursor lists return `{ "data": [...], "next_cursor": "...", "complete": true }`. Pass `next_cursor` back as `cursor` for the next page. `complete: false` means the answer is partial; when a section says a source is not loaded, missing items mean unknown, not none.
+- Errors return `{ "error": { "code", "message", "docs_url" } }`, with `400` for bad parameters, `404` for unknown ids and `503` when data is unavailable. Check the error code and respect `Retry-After`.
 - Undocumented query parameters are refused, so responses cache well.
 
 ## Changelog

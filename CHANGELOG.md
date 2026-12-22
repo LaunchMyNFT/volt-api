@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 
+- Added `GET /v1/communities` and `GET /v1/collections/{id}/community` with matching MCP tools `list_communities` and `get_collection_community`. Updated the OpenAPI snapshot, skill and manifests for 1.7.0.
+
 - Added optional `holder_page` to the holder endpoint and MCP tool for up to 50 ranked wallets, ten per page. Updated the OpenAPI snapshot, skill and manifests for 1.6.0.
 
 - Added `GET /v1/collections/{id}/holders` and `get_collection_holders` for daily NFT holder distribution, concentration, collection overlap and trading activity.
