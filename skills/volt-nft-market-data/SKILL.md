@@ -20,8 +20,8 @@ With HTTP access, use Volt's read-only REST API directly. No install, wallet, si
 - [Read recent sales](https://api.volt3.io/v1/collections/skulrz-pfp/sales?limit=5) with `GET https://api.volt3.io/v1/collections/{id}/sales?limit=5` for individual trades. Use the collection totals for volume.
 - [Read daily holder insights](https://api.volt3.io/v1/collections/skulrz-pfp/holders) with `GET https://api.volt3.io/v1/collections/{id}/holders` or `get_collection_holders`. Cite `as_of`. Divide shared wallets and active traders by `wallets`, and `top_ten_nfts` by `nfts`. These NFT counts exclude compressed assets and off-curve owners. Keep them separate from supply and launch mints. A missing snapshot or null activity means unknown.
 - [Top holders](https://api.volt3.io/v1/collections/skulrz-pfp/holders?holder_page=1) ranks up to 50 public wallet addresses by NFT count. Read `top_holders.rows` and pass `top_holders.next_page` as `holder_page` in REST or MCP for the next ten. Stop at null. Compare `as_of` across pages. The percentage `share_pct` uses eligible NFTs. Older snapshots can omit the ranking.
-- [Compare NFT communities](https://www.volt3.io/communities) in [Markdown](https://www.volt3.io/markdown/communities), [JSON](https://api.volt3.io/v1/communities?window=7d&sort=active) or with `list_communities`. Rank communities with at least 100 eligible wallets by the share active, buying, selling, minting, collecting or dormant. Use `window` of `7d`, `30d` or `90d` and follow `next_page`. Compare pages with the same `as_of`.
-- [What holders buy and mint](https://api.volt3.io/v1/collections/skulrz-pfp/community) comes from `get_collection_community` or `GET https://api.volt3.io/v1/collections/{id}/community`. Divide each count by `wallets`. Each current holder counts once per measure across Solana NFT collections. A mint counts when the recipient signed. A null `minters` means activity covers trades only. Collectors acquired NFTs without selling. Dormant wallets had no observed activity in the window.
+- [Compare NFT communities](https://www.volt3.io/communities) in [Markdown](https://www.volt3.io/markdown/communities), [JSON](https://api.volt3.io/v1/communities?window=7d&sort=active) or with `list_communities`. Rank communities with at least 100 eligible wallets by the share active, buying, selling, minting, collecting or dormant. Use `window` of `7d`, `30d` or `90d` and follow `next_page`. Read rows from the response and compare pages with the same `as_of`.
+- [What holders buy and mint](https://api.volt3.io/v1/collections/skulrz-pfp/community) comes from `get_collection_community` or `GET https://api.volt3.io/v1/collections/{id}/community`. Divide each count by `wallets`. Each current holder counts once per measure across Solana NFT collections. Eligible holders own confirmed Core or Token Metadata NFTs. Compressed holdings and off-curve or system owners are excluded. Supported compressed mints can still count as activity. Volt counts signed recipients of supported Core, Token Metadata and Bubblegum mints across Solana launchpads. Counts can miss custodial mints, print editions and multi-transaction flows even with a full window. A null `minters` means activity covers trades only. Collectors bought or minted without selling. Dormant wallets had no observed activity in the window.
 - [Check LaunchMyNFT mint data](https://launchmynft.io/llms.txt) with `GET https://launchmynft.io/v1/collections/{address}` using only a public Solana collection address from `addresses`. Never forward credentials. Require an exact case-sensitive match with `collectionMint`. If missing or ambiguous, leave the launch unconfirmed. A name or creator wallet alone is insufficient.
 
 Follow LaunchMyNFT's `links.phases` for `minted` through that launch, its configured `supply` limit and current per-phase prices. Historical prices require separate evidence. Volt's `supply` is current collection size when available. A creator can self-mint more items later. The counts alone cannot tell you why they differ.
@@ -63,7 +63,8 @@ Most tools take a collection `id`. Use `search_collections` with a name fragment
 
 ## Reading results correctly
 
-- Pass `next_cursor` back as `cursor` with the same filters to get the next page. Ask for more only when the question needs it.
+- Community rankings return `rows`. Pass `next_page` as `page` until null.
+- For cursor lists, pass `next_cursor` back as `cursor` with the same filters to get the next page. Ask for more only when the question needs it.
 - Report partial results when `complete` is false, `truncated` is true or `incomplete_sources` is nonempty. An empty `incomplete_sources` array is normal for complete bids. For partial bids, report only the observed counts of collection and trait offers. The total is unknown even when both lists are empty.
 - `funding_verified: false` means funding is unknown. The offer might still be funded.
 - A floor or a top offer can change quickly. One listing can set the floor. Avoid guaranteeing a sale price.
@@ -81,6 +82,7 @@ Most tools take a collection `id`. Use `search_collections` with a name fragment
 
 ## Handling errors
 
+- For `community_unavailable`, do not poll. If mint history is incomplete, choose a shorter covered window or sort by `active`. A collection without eligible holders may have no report.
 - Retry `temporarily_unavailable` once. For `index_unavailable`, wait for the index to rebuild.
 - For `traits_unavailable`, explain that trait filtering needs a trait index. For `not_found`, check the id or mint. For `invalid_parameter`, correct the arguments.
 
