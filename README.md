@@ -35,6 +35,7 @@ curl "https://api.volt3.io/v1/collections?window=24h&limit=5"
 curl "https://api.volt3.io/v1/collections/search?q=mad%20lads"
 curl "https://api.volt3.io/v1/collections/batch?ids=mad-lads-j1s9,skulrz-pfp"
 curl "https://api.volt3.io/v1/collections/mad-lads-j1s9/liquidity"
+curl "https://api.volt3.io/v1/collections/mad-lads-j1s9/nfts?listed=false&limit=10"
 ```
 
 ```js
@@ -58,7 +59,7 @@ More in [`examples/`](examples).
 
 For agents with MCP support, the server and skill are optional ways to use the same public data.
 
-1. **The MCP server** gives the agent read-only tools over the same data: search and top collections, collection summary, daily holder insights, community rankings, listings, traits, offers, purchase cost and offer depth, collection sales, floor history, single NFTs and their sales, several collections or NFTs at once, recent sales, a wallet's listings, offers and sales, and the NFTs a wallet holds. Add `https://api.volt3.io/mcp` as a remote MCP server (Streamable HTTP). No sign-in is needed.
+1. **The MCP server** gives the agent read-only tools over the same data: search and top collections, collection summary, daily holder insights, community rankings, listings, traits, offers, purchase cost and offer depth, every NFT of a collection, collection sales, floor history, single NFTs and their sales, several collections or NFTs at once, recent sales, a wallet's listings, offers and sales, and the NFTs a wallet holds. Add `https://api.volt3.io/mcp` as a remote MCP server (Streamable HTTP). No sign-in is needed.
 2. **The Agent Skill** in [`skills/volt-nft-market-data`](skills/volt-nft-market-data/SKILL.md) teaches the agent how to use those tools well: which tool answers which question, what all-in and net prices mean, how to page, when an answer is partial. Copy the folder into your agent's skills folder (`.agents/skills/` is read by several agents).
 
 | Agent | Add the MCP server | Skills folder (user / project) |

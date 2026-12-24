@@ -515,7 +515,7 @@
         ],
         "responses": {
           "200": {
-            "description": "One page of listings. complete is false when the collection's book is cold (Volt is not tracking it live).",
+            "description": "One page of listings. complete is false when the collection's book is cold (Volt is not tracking it live) or when the filter could not be applied to every listing.",
             "content": {
               "application/json": {
                 "schema": {
@@ -669,6 +669,397 @@
           },
           "409": {
             "description": "traits_unavailable: a trait filter was given and Volt has no readable trait index for this collection now (/traits gives the reason). Not retried automatically: retrying does not help until the index is built.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/collections/{id}/nfts": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "listCollectionNfts",
+        "summary": "Every NFT of a collection, listed or not",
+        "description": "Page through every NFT Volt knows in a collection, for sale or not. Each row is what /nfts/{mint} answers. Follow next_cursor until it is null: every NFT comes once, and a page can be short or empty before the end. NFTs known to be burned are left out. An NFT whose metadata Volt has not read yet appears only while it is listed, with metadata_pending true, and no trait or rank filter matches it. When complete is false, a missing NFT means unknown, not that it does not exist. For the cheapest listings use /collections/{id}/listings. Counts as 1 request per started 10 of limit.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Volt collection id or on-chain collection address.",
+            "example": "mad-lads-j1s9",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "mint: a fixed order by mint address (not plain alphabetical). rarity: rarest first, by rarity_rank; NFTs without a rank are left out, and a cursor stops working with 400 when Volt computes the ranks again (start again without one). 409 ranks_unavailable when the collection has no ranks.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mint",
+                "rarity"
+              ],
+              "default": "mint"
+            }
+          },
+          {
+            "name": "listed",
+            "in": "query",
+            "required": false,
+            "description": "true: only NFTs with a buyable listing. false: only NFTs without one. Omit it for both.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "trait",
+            "in": "query",
+            "required": false,
+            "description": "Only NFTs with these traits, each as Type:Value with the exact names /traits lists (split at the first colon, so a value may contain one). Repeat it: values of the same type match any (OR), different types must all match (AND), e.g. trait=Background:Red&trait=Background:Blue&trait=Gender:Female. At most 8 types and 64 trait parameters; a type and a value are each at most 256 characters. An unknown type or value matches nothing. 409 traits_unavailable when Volt has no readable trait index for the collection (/traits gives the reason); 503 traits_refreshing while it is restored or rebuilt (retry after Retry-After seconds).",
+            "style": "form",
+            "explode": true,
+            "example": [
+              "Background:Red",
+              "Gender:Female"
+            ],
+            "schema": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 513
+              }
+            }
+          },
+          {
+            "name": "min_price_sol",
+            "in": "query",
+            "required": false,
+            "description": "Lowest listed price in SOL (inclusive). A price filter selects listed NFTs only. Stablecoin-priced listings are compared at the current SOL rate.",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            }
+          },
+          {
+            "name": "max_price_sol",
+            "in": "query",
+            "required": false,
+            "description": "Highest listed price in SOL (inclusive).",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            }
+          },
+          {
+            "name": "min_rank",
+            "in": "query",
+            "required": false,
+            "description": "Lowest rarity_rank (inclusive; 1 is the rarest). NFTs without a rank never match. 409 ranks_unavailable when the collection has no ranks.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999999
+            }
+          },
+          {
+            "name": "max_rank",
+            "in": "query",
+            "required": false,
+            "description": "Highest rarity_rank (inclusive).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999999
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (only valid with the same parameters; limit may change).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of NFTs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionNftList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "mint": "12AbnuAayaz43A1BSbdF9ackVDzcgV25GDmGTqwjqVne",
+                      "name": "Mad Lads #1283",
+                      "image_url": "https://img.volt3.io/SUdgy_vwSMVtc-L9Ni-VEG3_Tkoq-wFkfvHyxjUuKl0/rs:fit:640:640/maf:1/mafr:96/aHR0cHM6Ly9tYWRsYWRzLnMzLnVzLXdlc3QtMi5hbWF6b25hd3MuY29tL2ltYWdlcy8xMjgzLnBuZw.webp",
+                      "url": "https://www.volt3.io/c/mad-lads-j1s9/12AbnuAayaz43A1BSbdF9ackVDzcgV25GDmGTqwjqVne",
+                      "collection": {
+                        "id": "mad-lads-j1s9",
+                        "name": "Mad Lads",
+                        "tracked": true
+                      },
+                      "standard": "ProgrammableNFT",
+                      "attributes": {
+                        "Background": "Grey",
+                        "Clothing": "Solana Windsor",
+                        "Expression": "Smile",
+                        "Eyes": "Brown",
+                        "Gender": "Male",
+                        "Hair": "Soft Punk",
+                        "Type": "Light"
+                      },
+                      "traits": [
+                        {
+                          "trait_type": "Background",
+                          "value": "Grey"
+                        },
+                        {
+                          "trait_type": "Clothing",
+                          "value": "Solana Windsor"
+                        },
+                        {
+                          "trait_type": "Expression",
+                          "value": "Smile"
+                        },
+                        {
+                          "trait_type": "Eyes",
+                          "value": "Brown"
+                        },
+                        {
+                          "trait_type": "Gender",
+                          "value": "Male"
+                        },
+                        {
+                          "trait_type": "Hair",
+                          "value": "Soft Punk"
+                        },
+                        {
+                          "trait_type": "Type",
+                          "value": "Light"
+                        }
+                      ],
+                      "rarity_rank": 8726,
+                      "metadata_pending": false,
+                      "listing": null,
+                      "listing_known": true,
+                      "last_sale": null,
+                      "last_sale_known": true,
+                      "ownership": {
+                        "standard": "token_metadata",
+                        "state": "live",
+                        "owner": "GePsV28JKMd2TAQ2CETrC8JSKjdXtBuK1q2FLhAM52ex",
+                        "token_account": "HWAtbPFidYCS1ke3GnhU9ACriDbTr7D7gjVajbGkqnXr",
+                        "frozen": true,
+                        "delegate": "HCksjAFN4QSNt9mAueEPaVXfcgAdnXTWfb4eng3ViM5d",
+                        "collection": "J1S9H3QjnRtBbbuD4HjPV6RpRhwuk4zKbxsnCHuTgh9w",
+                        "programmable": true,
+                        "token_record": {
+                          "delegate": "HCksjAFN4QSNt9mAueEPaVXfcgAdnXTWfb4eng3ViM5d",
+                          "delegate_role": 3,
+                          "state": "locked"
+                        },
+                        "refreshing": false,
+                        "published_through": 485489325
+                      },
+                      "ownership_known": true
+                    },
+                    {
+                      "mint": "12ACoHrbAhAwgPYoQWk7PrveNuBMfRNEARMGosyJQ9XX",
+                      "name": "Mad Lads #5669",
+                      "image_url": "https://img.volt3.io/xSQZ3-fOtl5yJ9yaaN1dt2K1ToxhgGUIMPgQx87AcIg/rs:fit:640:640/maf:1/mafr:96/aHR0cHM6Ly9tYWRsYWRzLnMzLnVzLXdlc3QtMi5hbWF6b25hd3MuY29tL2ltYWdlcy81NjY5LnBuZw.webp",
+                      "url": "https://www.volt3.io/c/mad-lads-j1s9/12ACoHrbAhAwgPYoQWk7PrveNuBMfRNEARMGosyJQ9XX",
+                      "collection": {
+                        "id": "mad-lads-j1s9",
+                        "name": "Mad Lads",
+                        "tracked": true
+                      },
+                      "standard": "ProgrammableNFT",
+                      "attributes": {
+                        "Background": "Grey",
+                        "Clothing": "Solana Windsor",
+                        "Expression": "Smile",
+                        "Eyes": "Possessed",
+                        "Gender": "Male",
+                        "Hair": "Punk",
+                        "Type": "Dark"
+                      },
+                      "traits": [
+                        {
+                          "trait_type": "Background",
+                          "value": "Grey"
+                        },
+                        {
+                          "trait_type": "Clothing",
+                          "value": "Solana Windsor"
+                        },
+                        {
+                          "trait_type": "Expression",
+                          "value": "Smile"
+                        },
+                        {
+                          "trait_type": "Eyes",
+                          "value": "Possessed"
+                        },
+                        {
+                          "trait_type": "Gender",
+                          "value": "Male"
+                        },
+                        {
+                          "trait_type": "Hair",
+                          "value": "Punk"
+                        },
+                        {
+                          "trait_type": "Type",
+                          "value": "Dark"
+                        }
+                      ],
+                      "rarity_rank": 5942,
+                      "metadata_pending": false,
+                      "listing": {
+                        "mint": "12ACoHrbAhAwgPYoQWk7PrveNuBMfRNEARMGosyJQ9XX",
+                        "name": "Mad Lads #5669",
+                        "image_url": "https://img.volt3.io/zJrlyKAEbMslJdVklw94-y_F4zaAc5ikNdpJ6iS_20w/rs:fit:320:320/maf:1/mafr:96/aHR0cHM6Ly9tYWRsYWRzLnMzLnVzLXdlc3QtMi5hbWF6b25hd3MuY29tL2ltYWdlcy81NjY5LnBuZw.webp",
+                        "url": "https://www.volt3.io/c/mad-lads-j1s9/12ACoHrbAhAwgPYoQWk7PrveNuBMfRNEARMGosyJQ9XX",
+                        "marketplace": "magic_eden",
+                        "listing_type": "direct",
+                        "seller": "9mgLCD7UJkgR8HAFwErco9EXWWRHifyAx48xfQZGFqQ4",
+                        "price_lamports": 34750000000,
+                        "price_sol": 34.75,
+                        "all_in_lamports": 36904500000,
+                        "all_in_sol": 36.9045,
+                        "currency": null,
+                        "price_amount": null,
+                        "all_in_amount": null,
+                        "fees": {
+                          "royalty_bps": 420,
+                          "taker_fee_bps": 200,
+                          "lp_fee_bps": 0
+                        },
+                        "listed_slot": 438659151,
+                        "rarity_rank": 5942,
+                        "attributes": {
+                          "Background": "Grey",
+                          "Clothing": "Solana Windsor",
+                          "Expression": "Smile",
+                          "Eyes": "Possessed",
+                          "Gender": "Male",
+                          "Hair": "Punk",
+                          "Type": "Dark"
+                        },
+                        "traits": [
+                          {
+                            "trait_type": "Background",
+                            "value": "Grey"
+                          },
+                          {
+                            "trait_type": "Clothing",
+                            "value": "Solana Windsor"
+                          },
+                          {
+                            "trait_type": "Expression",
+                            "value": "Smile"
+                          },
+                          {
+                            "trait_type": "Eyes",
+                            "value": "Possessed"
+                          },
+                          {
+                            "trait_type": "Gender",
+                            "value": "Male"
+                          },
+                          {
+                            "trait_type": "Hair",
+                            "value": "Punk"
+                          },
+                          {
+                            "trait_type": "Type",
+                            "value": "Dark"
+                          }
+                        ],
+                        "standard": "ProgrammableNFT",
+                        "metadata_pending": false
+                      },
+                      "listing_known": true,
+                      "last_sale": null,
+                      "last_sale_known": true,
+                      "ownership": {
+                        "standard": "token_metadata",
+                        "state": "live",
+                        "owner": "1BWutmTvYPwDtmw9abTkS4Ssr8no61spGAvW1X6NDix",
+                        "token_account": "4xNt4V46c3LpWrojEs8hmtBehtK1ZywRFybVKgrJ1pRZ",
+                        "frozen": true,
+                        "delegate": null,
+                        "collection": "J1S9H3QjnRtBbbuD4HjPV6RpRhwuk4zKbxsnCHuTgh9w",
+                        "programmable": true,
+                        "token_record": {
+                          "delegate": null,
+                          "delegate_role": null,
+                          "state": "unlocked"
+                        },
+                        "refreshing": false,
+                        "published_through": 485489325
+                      },
+                      "ownership_known": true
+                    }
+                  ],
+                  "next_cursor": "eyJ2IjoxLCJyIjoiL3YxL2NvbGxlY3Rpb25zL3tpZH0vbmZ0cyBbW1wiaWRcIixcImF1dG86SjFTOUgzUWpuUnRCYmJ1RFwiXSxbXCJsaXN0ZWRcIixcIlwiXSxbXCJtYXhfcHJpY2Vfc29sXCIsXCJcIl0sW1wibWF4X3JhbmtcIixcIlwiXSxbXCJtaW5fcHJpY2Vfc29sXCIsXCJcIl0sW1wibWluX3JhbmtcIixcIlwiXSxbXCJzb3J0XCIsXCJtaW50XCJdXSIsInAiOnsibSI6IjEyQUNvSHJiQWhBd2dQWW9RV2s3UHJ2ZU51Qk1mUk5FQVJNR29zeUpROVhYIn19.E_f_ZTOVGJTMbw_IvZZk9k",
+                  "complete": true,
+                  "incomplete_reasons": [],
+                  "unverified": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "ranks_unavailable: sort=rarity, min_rank or max_rank was given and the collection has no rarity ranks now. traits_unavailable: a trait filter was given and Volt has no readable trait index for the collection now (/traits gives the reason). Retrying soon does not help.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3503,7 +3894,7 @@
               "taker_fee_bps",
               "lp_fee_bps"
             ],
-            "description": "Charges included in the all-in price, in basis points (100 = 1%).",
+            "description": "Charges included in the all-in price, in basis points (100 = 1%). A royalty_bps of 0 means that no royalty is included: the NFT has none, or Volt could not read it.",
             "properties": {
               "royalty_bps": {
                 "type": "integer",
@@ -3571,7 +3962,7 @@
           },
           "metadata_pending": {
             "type": "boolean",
-            "description": "True when Volt has not loaded this NFT's name, image and traits yet."
+            "description": "True when Volt has not loaded this NFT's name, image and traits yet. When false, Volt may still have only the name: empty attributes do not prove that the NFT has no traits."
           }
         }
       },
@@ -3598,7 +3989,59 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "False when the answer is partial: the book is cold, or more listings exist than this answer can deliver without a cursor key."
+            "description": "False when listings can be missing: the book is cold; a price filter could not be applied to stablecoin listings because Volt has no fresh SOL rate, so they are left out; a trait type in the filter has too many values for Volt to keep, so nothing is returned; or more listings exist than this answer can deliver without a cursor key."
+          }
+        }
+      },
+      "CollectionNftList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor",
+          "complete",
+          "incomplete_reasons",
+          "unverified"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Nft"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null at the end. A page can be short or empty and still have one."
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "Whether following next_cursor to null gives every NFT that matches, as far as Volt can tell. When false, incomplete_reasons says why. Even when true, unlisted NFTs minted since Volt last read the whole collection can be missing for a while. With listed=true, or a price filter, and no other filter or sort, it is about the listings alone."
+          },
+          "incomplete_reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "not_indexed",
+                "too_large",
+                "nfts_missing",
+                "changes_pending",
+                "trait_not_covered",
+                "not_tracked",
+                "sol_rate_unavailable"
+              ]
+            },
+            "description": "not_indexed: Volt has not read the whole collection yet, so NFTs are missing. too_large: the collection has more than 100,000 NFTs or 50,000 listings, which Volt does not read in full, so NFTs are missing. nfts_missing: another count, such as the collection's size on chain, is higher than the number of NFTs in Volt's list. changes_pending: the collection changed since Volt last read it whole and Volt has no recent count of its NFTs, so NFTs may be missing. trait_not_covered: a trait filter names a type with too many different values for Volt to filter by, so data is empty and what matches is unknown. not_tracked: listed or a price filter was given and Volt does not follow this collection's listings, so data is empty and what is listed is unknown. sol_rate_unavailable: a price filter was given and stablecoin-priced listings could not be compared, so they are left out. New values may be added."
+          },
+          "unverified": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "NFTs on this page whose ownership.state is not live: Volt cannot confirm that they still exist. Mostly compressed NFTs outside Volt's ownership index, some of which may be burned."
           }
         }
       },
@@ -5019,7 +5462,8 @@
             "minimum": 1
           },
           "metadata_pending": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "True when Volt has no metadata for this NFT yet. When false, Volt may still have only the name: empty attributes do not prove that the NFT has no traits."
           },
           "listing": {
             "anyOf": [
@@ -6778,6 +7222,7 @@
                   "temporarily_unavailable",
                   "traits_refreshing",
                   "traits_unavailable",
+                  "ranks_unavailable",
                   "holders_unavailable",
                   "holders_not_covered",
                   "community_unavailable",
