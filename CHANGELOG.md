@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24
+
+- In 1.10.0, `GET /v1/communities` and `list_communities` can also sort by `active_wallets` (number of active wallets) and `volume` (SOL traded). Rows and community reports include `volume_sol`. Collections made up mostly of compressed NFTs are not ranked.
+- Holder and community reports cover more collections: those grouped by creator, and those whose compressed NFTs Volt has indexed in full. A collection without holder data returns HTTP 409 with `holders_not_covered` and the reason.
+- `openapi.json` synced with the live document.
+
 ## 2026-12-22
 
 - In 1.9.0, `list_communities`, `get_collection_community` and both REST endpoints default to `scope=other_mints`. Volt counts all observed NFT trades and only mints in other verified collections it tracks. Use `scope=other` for the 1.8.0 default or `scope=all` to include all observed mints.
