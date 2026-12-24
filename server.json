@@ -3,7 +3,7 @@
   "name": "io.volt3/volt",
   "title": "Volt NFT market data",
   "description": "Read-only Solana NFT data for communities, collections, holders, listings, sales and wallets.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "websiteUrl": "https://www.volt3.io/developers",
   "repository": { "url": "https://github.com/LaunchMyNFT/volt-api", "source": "github" },
   "remotes": [{ "type": "streamable-http", "url": "https://api.volt3.io/mcp" }]

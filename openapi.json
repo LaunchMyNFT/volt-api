@@ -1523,6 +1523,110 @@
         }
       }
     },
+    "/collections/batch": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "getCollectionsBatch",
+        "summary": "Up to 50 collections in one request",
+        "description": "Several collections by Volt id or on-chain address, each exactly as /collections/{id} answers it. Items come in the order asked for, duplicates included. An id that is unknown, malformed or temporarily unavailable has an error in its own item and never fails the others; complete is false when any item could not be read, so ask again for those. Counts against the rate limit as 1 request per 10 ids or part of 10, duplicates included.",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "description": "1 to 50 Volt collection ids or on-chain collection addresses, comma-separated.",
+            "example": "mad-lads-j1s9,So11111111111111111111111111111111111111112",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4850
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One item per id, in the order asked for.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionBatch"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "mad-lads-j1s9",
+                      "collection": {
+                        "id": "mad-lads-j1s9",
+                        "name": "Mad Lads",
+                        "image_url": "https://img.volt3.io/iLxXRFitVL8t7vxpROWh2mIdOhkqrbqMOIry-16tnv0/rs:fit:96:96/maf:1/mafr:96/aHR0cHM6Ly9wcm9kLXRlbnNvci1jcmVhdG9ycy1zMy5zMy51cy1lYXN0LTEuYW1hem9uYXdzLmNvbS9pbWFnZS01OWM3YmNmMi1iY2IzLTRjZDMtOTMwMS02OGVlNmE0NzQ5MjY.webp",
+                        "addresses": [
+                          "J1S9H3QjnRtBbbuD4HjPV6RpRhwuk4zKbxsnCHuTgh9w"
+                        ],
+                        "url": "https://www.volt3.io/c/mad-lads-j1s9",
+                        "floor_all_in_lamports": 9547167600,
+                        "floor_all_in_sol": 9.5471676,
+                        "top_bid_lamports": 9211000000,
+                        "top_bid_sol": 9.211,
+                        "listed_count": 258,
+                        "change_24h": -0.5589,
+                        "volume_sol": {
+                          "1h": 0,
+                          "3h": 0,
+                          "6h": 0,
+                          "24h": 65.93822,
+                          "7d": 664.327391356,
+                          "30d": 2709.056512842,
+                          "90d": 11234.288833593,
+                          "all": 18135.991820592
+                        },
+                        "sales": {
+                          "1h": 0,
+                          "3h": 0,
+                          "6h": 0,
+                          "24h": 6,
+                          "7d": 69,
+                          "30d": 306,
+                          "90d": 1185,
+                          "all": 1979
+                        },
+                        "book_state": "live",
+                        "index_state": "ready",
+                        "supply": null,
+                        "updated_at": "2026-12-06T21:54:00.000Z"
+                      },
+                      "error": null
+                    },
+                    {
+                      "id": "So11111111111111111111111111111111111111112",
+                      "collection": null,
+                      "error": {
+                        "code": "not_found",
+                        "message": "no collection \"So11111111111111111111111111111111111111112\"; find ids with /v1/collections/search"
+                      }
+                    }
+                  ],
+                  "complete": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
     "/sales": {
       "get": {
         "tags": [
@@ -1771,6 +1875,165 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/nfts/batch": {
+      "get": {
+        "tags": [
+          "nfts"
+        ],
+        "operationId": "getNftsBatch",
+        "summary": "Up to 100 NFTs in one request",
+        "description": "Several NFTs by mint, from any collections, each exactly as /nfts/{mint} answers it. Items come in the order asked for, duplicates included. An id that is unknown, malformed or temporarily unavailable has an error in its own item and never fails the others; complete is false when any item could not be read, so ask again for those. Counts against the rate limit as 1 request per 10 ids or part of 10, duplicates included.",
+        "parameters": [
+          {
+            "name": "mints",
+            "in": "query",
+            "required": true,
+            "description": "1 to 100 NFT mints (asset ids), comma-separated.",
+            "example": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc,So11111111111111111111111111111111111111112",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One item per id, in the order asked for.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NftBatch"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "mint": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                      "nft": {
+                        "mint": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                        "name": "Mad Lads #3517",
+                        "image_url": "https://img.volt3.io/bhT6t0_zOSurx-hPU9UVPZhGfTlw03UfryJOtRLiL2U/rs:fit:640:640/maf:1/mafr:96/aHR0cHM6Ly9tYWRsYWRzLnMzLnVzLXdlc3QtMi5hbWF6b25hd3MuY29tL2ltYWdlcy8zNTE3LnBuZw.webp",
+                        "url": "https://www.volt3.io/c/mad-lads-j1s9/7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                        "collection": {
+                          "id": "mad-lads-j1s9",
+                          "name": "Mad Lads",
+                          "tracked": true
+                        },
+                        "standard": "ProgrammableNFT",
+                        "attributes": {
+                          "Background": "Yellow",
+                          "Clothing": "Tattoo Lads Jersey",
+                          "Expression": "Smile",
+                          "Eyes": "Snake",
+                          "Gender": "Male",
+                          "Hat": "Beret",
+                          "Type": "Dark"
+                        },
+                        "traits": [
+                          {
+                            "trait_type": "Background",
+                            "value": "Yellow"
+                          },
+                          {
+                            "trait_type": "Clothing",
+                            "value": "Tattoo Lads Jersey"
+                          },
+                          {
+                            "trait_type": "Expression",
+                            "value": "Smile"
+                          },
+                          {
+                            "trait_type": "Eyes",
+                            "value": "Snake"
+                          },
+                          {
+                            "trait_type": "Gender",
+                            "value": "Male"
+                          },
+                          {
+                            "trait_type": "Hat",
+                            "value": "Beret"
+                          },
+                          {
+                            "trait_type": "Type",
+                            "value": "Dark"
+                          }
+                        ],
+                        "rarity_rank": 5083,
+                        "metadata_pending": false,
+                        "listing": null,
+                        "listing_known": true,
+                        "last_sale": {
+                          "signature": "3StVdm6kj6nUzkpzp4JyaPjdMKeXv5mHzvuz6Re6F38vpnS8Tif2CoisvkC41kV8feS9NxP8WbVCHas3Gpo5uMyc",
+                          "instruction_index": 2,
+                          "collection": {
+                            "id": "mad-lads-j1s9",
+                            "name": "Mad Lads"
+                          },
+                          "mint": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                          "url": "https://www.volt3.io/c/mad-lads-j1s9/7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc",
+                          "marketplace": "magic_eden",
+                          "sale_type": "direct",
+                          "side": "buy",
+                          "price_lamports": 8700000000,
+                          "price_sol": 8.7,
+                          "currency": null,
+                          "price_amount": null,
+                          "buyer": "6eVNmhVHFmSZSNDqVCC2wJWAxQH2HKTNSWzwP9RxG1tq",
+                          "seller": "7W8x9B93Ai2WtZViKooEvz8hMNbWvxjs6bZP7pJ1xrAH",
+                          "block_time": "2026-12-06T10:31:20.000Z"
+                        },
+                        "last_sale_known": true,
+                        "ownership": {
+                          "standard": "token_metadata",
+                          "state": "live",
+                          "owner": "4436ioqpv7sZiBDG3hLuw2FHxtnxXu5zcDVhMbPjwbeV",
+                          "token_account": "C26YVALGHdkTaHZ43adTo8DTJHTwL4v11RctQrjXbykt",
+                          "frozen": true,
+                          "delegate": null,
+                          "collection": "J1S9H3QjnRtBbbuD4HjPV6RpRhwuk4zKbxsnCHuTgh9w",
+                          "programmable": true,
+                          "token_record": {
+                            "state": "unlocked",
+                            "delegate": null,
+                            "delegate_role": null
+                          },
+                          "refreshing": false,
+                          "published_through": 483113915
+                        },
+                        "ownership_known": true
+                      },
+                      "error": null
+                    },
+                    {
+                      "mint": "So11111111111111111111111111111111111111112",
+                      "nft": null,
+                      "error": {
+                        "code": "not_found",
+                        "message": "Volt has not indexed the NFT \"So11111111111111111111111111111111111111112\""
+                      }
+                    }
+                  ],
+                  "complete": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -5752,6 +6015,129 @@
                 }
               }
             }
+          }
+        }
+      },
+      "CollectionBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "complete"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "collection",
+                "error"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "As asked for."
+                },
+                "collection": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CollectionDetail"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What /collections/{id} answers; null when error says why there is none."
+                },
+                "error": {
+                  "$ref": "#/components/schemas/BatchError"
+                }
+              }
+            }
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False when an item is temporarily_unavailable or internal_error. Unknown and malformed ids do not make an answer incomplete."
+          }
+        }
+      },
+      "NftBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "complete"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mint",
+                "nft",
+                "error"
+              ],
+              "properties": {
+                "mint": {
+                  "type": "string",
+                  "description": "As asked for."
+                },
+                "nft": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Nft"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What /nfts/{mint} answers; null when error says why there is none."
+                },
+                "error": {
+                  "$ref": "#/components/schemas/BatchError"
+                }
+              }
+            }
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False when an item is temporarily_unavailable or internal_error. Unknown and malformed ids do not make an answer incomplete."
+          }
+        }
+      },
+      "BatchError": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message"
+        ],
+        "description": "Null when the item was read.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_parameter",
+              "not_found",
+              "temporarily_unavailable",
+              "internal_error"
+            ],
+            "description": "not_found and invalid_parameter are about the id: asking again does not help. temporarily_unavailable and internal_error: ask again for these ids."
+          },
+          "message": {
+            "type": "string"
           }
         }
       },
