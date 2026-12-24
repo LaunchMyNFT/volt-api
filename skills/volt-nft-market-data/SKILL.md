@@ -43,6 +43,7 @@ Most tools take a collection `id`. Use `search_collections` with a name fragment
 | What is the floor? How many are listed? Volume? | `get_collection` |
 | Cheapest NFTs for sale, or listings in a price range or with a trait | `get_listings` sorts by price. Filter by `marketplace`, `min_price_sol`, `max_price_sol` or `trait`. Pass arrays for `marketplace` and `trait`. For `trait` use `["Type:Value"]` with the exact names from `get_traits`. |
 | What would I get if I sold now? Who is bidding? | `get_bids` returns the best offers for the seller first. Check `net_includes_royalty` before quoting proceeds. |
+| What would 5 or 10 NFTs cost? How deep is the market? | `get_collection_liquidity`. Give the `reason` when a number is null. Offer amounts are gross, so do not present them as proceeds. |
 | Which traits are rare, and what do they cost? | `get_traits` lists the most common values first. Use `trait_type` to select one type. |
 | How has the floor or volume moved? | `get_floor_history` (`hours`, default 24) |
 | Which NFT communities are active? | `list_communities` ranks unique wallet participation. Sort by `active`, `buyers`, `sellers`, `minters`, `collectors`, `dormant`, `active_wallets` or `volume`. Mint rankings require a full window of history. |

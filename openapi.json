@@ -824,6 +824,161 @@
         }
       }
     },
+    "/collections/{id}/liquidity": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "getCollectionLiquidity",
+        "summary": "What buying costs now, and how deep the offers are",
+        "description": "The all-in cost of buying the cheapest 1, 5 and 10 NFTs, and how many listings and funded offers are close to the best price. Offer amounts are gross: what the buyer pays, not what a seller receives. The answer counts only what can be relied on, and left_out says how much that removed: a pool may change its price after each sale, so only its first sale counts unless its price is known to stay the same; an account behind several offers is counted once; offers without evidence of funding and trait offers are not counted. A number Volt cannot support is null with a reason. NFTs already sold, offers on other collections from the same account and price changes can still make a purchase or sale differ. Offers come from Magic Eden, Tensor and OpenSea. Orbis has none.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Volt collection id or on-chain collection address.",
+            "example": "mad-lads-j1s9",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The collection's liquidity.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Liquidity"
+                },
+                "example": {
+                  "observed_at": "2026-12-24T17:45:43.553Z",
+                  "index": {
+                    "status": "ok",
+                    "indexed_slot": 485485523,
+                    "slot_lag": 14,
+                    "heartbeat_at": "2026-12-24T17:44:50.000Z"
+                  },
+                  "asks": {
+                    "complete": true,
+                    "floor_all_in_lamports": 9558000000,
+                    "floor_all_in_sol": 9.558,
+                    "purchase_cost": [
+                      {
+                        "items": 1,
+                        "all_in_lamports": 9558000000,
+                        "all_in_sol": 9.558,
+                        "reason": null
+                      },
+                      {
+                        "items": 5,
+                        "all_in_lamports": 48237280000,
+                        "all_in_sol": 48.23728,
+                        "reason": null
+                      },
+                      {
+                        "items": 10,
+                        "all_in_lamports": 99034864000,
+                        "all_in_sol": 99.034864,
+                        "reason": null
+                      }
+                    ],
+                    "depth": [
+                      {
+                        "within_percent": 5,
+                        "listings": 8,
+                        "all_in_lamports": 78017884000,
+                        "all_in_sol": 78.017884,
+                        "reason": null
+                      },
+                      {
+                        "within_percent": 10,
+                        "listings": 10,
+                        "all_in_lamports": 99034864000,
+                        "all_in_sol": 99.034864,
+                        "reason": null
+                      },
+                      {
+                        "within_percent": 20,
+                        "listings": 18,
+                        "all_in_lamports": 185163064000,
+                        "all_in_sol": 185.163064,
+                        "reason": null
+                      }
+                    ],
+                    "left_out": {
+                      "token_priced": 0,
+                      "pool_reprices": 0
+                    }
+                  },
+                  "bids": {
+                    "complete": false,
+                    "incomplete_sources": [
+                      "magic_eden_pools"
+                    ],
+                    "magic_eden_checked_at": "2026-12-24T17:30:01.862Z",
+                    "best_gross_lamports": 8869900000,
+                    "best_gross_sol": 8.8699,
+                    "depth": [
+                      {
+                        "within_percent": 5,
+                        "quantity": 4,
+                        "gross_lamports": 35275900000,
+                        "gross_sol": 35.2759,
+                        "reason": null
+                      },
+                      {
+                        "within_percent": 10,
+                        "quantity": 11,
+                        "gross_lamports": 93424740000,
+                        "gross_sol": 93.42474,
+                        "reason": null
+                      },
+                      {
+                        "within_percent": 20,
+                        "quantity": 21,
+                        "gross_lamports": 171460104006,
+                        "gross_sol": 171.460104006,
+                        "reason": null
+                      }
+                    ],
+                    "left_out": {
+                      "unverified_funding": 0,
+                      "shared_funding": 1,
+                      "pool_reprices": 1,
+                      "trait_offers": null
+                    }
+                  },
+                  "spread": {
+                    "lamports": 688100000,
+                    "sol": 0.6881,
+                    "percent_of_floor": 7.2
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
     "/communities": {
       "get": {
         "tags": [
@@ -3607,6 +3762,432 @@
           "net_includes_royalty": {
             "type": "boolean",
             "description": "True when the collection's royalty is known and included in net. False when it is unknown or recorded as 0 (possibly not looked up yet): net may then leave it out and be an upper bound."
+          }
+        }
+      },
+      "Liquidity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "observed_at",
+          "index",
+          "asks",
+          "bids",
+          "spread"
+        ],
+        "properties": {
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When Volt read its order book for this answer."
+          },
+          "index": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "indexed_slot",
+              "slot_lag",
+              "heartbeat_at"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "degraded",
+                  "stale"
+                ]
+              },
+              "indexed_slot": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "slot_lag": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "heartbeat_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "description": "How current the order book was, as in /v1/status."
+          },
+          "asks": {
+            "$ref": "#/components/schemas/LiquidityAsks"
+          },
+          "bids": {
+            "$ref": "#/components/schemas/LiquidityBids"
+          },
+          "spread": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "lamports",
+              "sol",
+              "percent_of_floor"
+            ],
+            "properties": {
+              "lamports": {
+                "type": "integer"
+              },
+              "sol": {
+                "type": "number"
+              },
+              "percent_of_floor": {
+                "type": "number"
+              }
+            },
+            "description": "All-in floor minus best gross offer. Negative when an offer is higher. Null when either is unknown."
+          }
+        }
+      },
+      "LiquidityAsks": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "complete",
+          "floor_all_in_lamports",
+          "floor_all_in_sol",
+          "purchase_cost",
+          "depth",
+          "left_out"
+        ],
+        "properties": {
+          "complete": {
+            "type": "boolean",
+            "description": "False when a number is null because Volt could not read or price every listing it needs."
+          },
+          "floor_all_in_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Cheapest all-in price, with marketplace fees and royalties."
+          },
+          "floor_all_in_sol": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "purchase_cost": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "items",
+                "all_in_lamports",
+                "all_in_sol",
+                "reason"
+              ],
+              "properties": {
+                "items": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    5,
+                    10
+                  ]
+                },
+                "all_in_lamports": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "description": "Cost of the cheapest listings together, with marketplace fees and royalties. Network fees are not included."
+                },
+                "all_in_sol": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "not_enough_listings",
+                    "royalty_unknown",
+                    "too_many_listings",
+                    "transfers_frozen",
+                    "not_loaded",
+                    null
+                  ],
+                  "description": "Why the numbers are null, or null when they are not. not_enough_listings: Fewer listings can be bought in SOL. royalty_unknown: Volt does not know the royalty of a listing this number needs. too_many_listings: More listings than one request reads. transfers_frozen: The collection's transfers are frozen, so nothing can be bought. not_loaded: Volt is not tracking the collection live."
+                }
+              }
+            },
+            "description": "Cost of buying the cheapest 1, 5 and 10 NFTs priced in SOL."
+          },
+          "depth": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "within_percent",
+                "listings",
+                "all_in_lamports",
+                "all_in_sol",
+                "reason"
+              ],
+              "properties": {
+                "within_percent": {
+                  "type": "integer",
+                  "enum": [
+                    5,
+                    10,
+                    20
+                  ],
+                  "description": "At most this far above the floor."
+                },
+                "listings": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "all_in_lamports": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "description": "What these listings cost together."
+                },
+                "all_in_sol": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "not_enough_listings",
+                    "royalty_unknown",
+                    "too_many_listings",
+                    "transfers_frozen",
+                    "not_loaded",
+                    null
+                  ],
+                  "description": "Why the numbers are null, or null when they are not. not_enough_listings: Fewer listings can be bought in SOL. royalty_unknown: Volt does not know the royalty of a listing this number needs. too_many_listings: More listings than one request reads. transfers_frozen: The collection's transfers are frozen, so nothing can be bought. not_loaded: Volt is not tracking the collection live."
+                }
+              }
+            },
+            "description": "Listings close to the floor. Each band includes the smaller ones."
+          },
+          "left_out": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "token_priced",
+              "pool_reprices"
+            ],
+            "properties": {
+              "token_priced": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Listings priced in USDC or USDT."
+              },
+              "pool_reprices": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Further listings of pools already counted once, among the listings read. Their price may change after the first sale."
+              }
+            }
+          }
+        }
+      },
+      "LiquidityBids": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "complete",
+          "incomplete_sources",
+          "magic_eden_checked_at",
+          "best_gross_lamports",
+          "best_gross_sol",
+          "depth",
+          "left_out"
+        ],
+        "properties": {
+          "complete": {
+            "type": "boolean",
+            "description": "False when Volt has not loaded every collection offer, so better or more offers may exist."
+          },
+          "incomplete_sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "order_book",
+                "magic_eden_pools"
+              ]
+            }
+          },
+          "magic_eden_checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When Volt last loaded Magic Eden's list of pools. Null when it is not loaded."
+          },
+          "best_gross_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Highest collection offer with evidence that it can pay."
+          },
+          "best_gross_sol": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "depth": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "within_percent",
+                "quantity",
+                "gross_lamports",
+                "gross_sol",
+                "reason"
+              ],
+              "properties": {
+                "within_percent": {
+                  "type": "integer",
+                  "enum": [
+                    5,
+                    10,
+                    20
+                  ],
+                  "description": "At most this far below the best offer."
+                },
+                "quantity": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "description": "NFTs these offers can pay for."
+                },
+                "gross_lamports": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "description": "What the buyers would pay for them together, before the seller's fees and royalties."
+                },
+                "gross_sol": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "no_verified_offer",
+                    "too_many_offers",
+                    "not_loaded",
+                    null
+                  ],
+                  "description": "Why the numbers are null, or null when they are not. no_verified_offer: No offer Volt knows has evidence that it can pay. too_many_offers: More offers than one request reads. not_loaded: Volt is not tracking the collection live."
+                }
+              }
+            },
+            "description": "Funded collection offers close to the best one. Each band includes the smaller ones."
+          },
+          "left_out": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "unverified_funding",
+              "shared_funding",
+              "pool_reprices",
+              "trait_offers"
+            ],
+            "properties": {
+              "unverified_funding": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Offers without evidence that they can pay."
+              },
+              "shared_funding": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "The offer's account cannot also pay for these after its better-priced offers."
+              },
+              "pool_reprices": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Further purchases by a pool whose price may change after the first."
+              },
+              "trait_offers": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Offers for NFTs with given traits. Null when Volt has not loaded all of them."
+              }
+            },
+            "description": "NFTs asked for but not counted, at prices at or above the 20% band (all prices when there is no best offer). Null when that band needs more offers than one request reads."
           }
         }
       },
