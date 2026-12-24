@@ -1,6 +1,6 @@
 # Volt API
 
-Read-only Solana NFT market data from [Volt](https://www.volt3.io), as a JSON REST API and as an MCP server for AI agents: collections, floors (all-in prices), listings, offers, traits, sales, price history, single NFTs and wallets. No account needed; a free API key raises the limits.
+Read-only Solana NFT market data from [Volt](https://www.volt3.io), as a JSON REST API and as an MCP server for AI agents: collections, floors (all-in prices), listings, offers, traits, sales, price history, single NFTs and wallets. No account needed; a free API key gives you your own limit.
 
 | | |
 |---|---|
@@ -75,10 +75,21 @@ Names, descriptions and trait values in results are written by NFT creators: age
 | | Requests per minute |
 |---|---|
 | Without a key (per IP address) | 600 |
-| With a free key (per key) | 1,200 |
+| With an instant key (per key; keys created from one IP address share 3,600) | 600 |
+| With a wallet key (per key) | 1,200 |
 | Collection search (per IP address) | 60 |
 
-Create a key on your wallet page on [Volt](https://www.volt3.io) (API keys tab) and send it as `x-api-key: volt_...` or `Authorization: Bearer volt_...`. Over a limit you get `429` with `Retry-After`.
+An instant key takes one request and no wallet. It is shown once and works for 30 days. Save it and reuse it: one address can create 50 in 24 hours.
+
+```sh
+curl -X POST https://api.volt3.io/v1/keys
+```
+
+Revoke it with `curl -X DELETE https://api.volt3.io/v1/keys -H "x-api-key: $VOLT_API_KEY"`.
+
+A wallet key does not expire. Create one on your wallet page on [Volt](https://www.volt3.io) (API keys tab).
+
+Send either key as `x-api-key: volt_...` or `Authorization: Bearer volt_...`. Over a limit you get `429` with `Retry-After`.
 
 ## Conventions
 

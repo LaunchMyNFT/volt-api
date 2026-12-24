@@ -4,7 +4,7 @@
     "title": "Volt NFT marketplace read API",
     "version": "1",
     "summary": "Read-only Solana NFT market data: collections, floors, listings, traits, offers, sales, holder insights, community activity and wallets.",
-    "description": "Volt (https://www.volt3.io) aggregates Solana NFT listings and offers across marketplaces (Magic Eden, Tensor and others) and indexes sales on-chain.\n\nThis API serves the same data the site shows, read-only, as JSON. No account is needed; a free API key (see the docs) raises the rate limits.\n\nPrices are given in lamports (integer) and SOL (number). Times are ISO 8601 UTC. Use `next_page` for community and holder rankings and `next_cursor` for cursor-based lists.\n\nEvery answer comes from Volt's own index; nothing is fetched from the chain or other marketplaces while you wait. Fields such as `index_state` say how complete a collection's data is.\n\nData endpoints accept only the query parameters documented for them, each once: anything else is answered 400 invalid_parameter.",
+    "description": "Volt (https://www.volt3.io) aggregates Solana NFT listings and offers across marketplaces (Magic Eden, Tensor and others) and indexes sales on-chain.\n\nThis API serves the same data the site shows, read-only, as JSON. No account is needed; a free API key (see the docs) gives you your own limit.\n\nPrices are given in lamports (integer) and SOL (number). Times are ISO 8601 UTC. Use `next_page` for community and holder rankings and `next_cursor` for cursor-based lists.\n\nEvery answer comes from Volt's own index; nothing is fetched from the chain or other marketplaces while you wait. Fields such as `index_state` say how complete a collection's data is.\n\nData endpoints accept only the query parameters documented for them, each once: anything else is answered 400 invalid_parameter.",
     "termsOfService": "https://www.volt3.io/developers#terms",
     "contact": {
       "name": "Volt",
@@ -13,7 +13,9 @@
     "x-volt-limits": {
       "anonymous_per_minute_per_address": 600,
       "keyed_per_minute_per_key": 1200,
-      "search_per_minute_per_address": 60
+      "search_per_minute_per_address": 60,
+      "instant_per_minute_per_key": 600,
+      "instant_per_minute_per_issuing_address": 3600
     }
   },
   "servers": [
@@ -55,6 +57,10 @@
     {
       "name": "wallets",
       "description": "A wallet's listings and offers (its buys and sells are under sales)."
+    },
+    {
+      "name": "keys",
+      "description": "Instant API keys: create one with a single request, and revoke it."
     }
   ],
   "paths": {
@@ -77,7 +83,7 @@
                 "example": {
                   "name": "Volt NFT marketplace read API",
                   "api_version": "1",
-                  "description": "Read-only Solana NFT market data from Volt (https://www.volt3.io): collections, floors, listings, traits, offers, sales, holder insights and wallets. No account needed; a free API key raises the limits.",
+                  "description": "Read-only Solana NFT market data from Volt (https://www.volt3.io): collections, floors, listings, traits, offers, sales, holder insights and wallets. No account needed; a free API key gives you your own limit.",
                   "links": {
                     "openapi": "https://api.volt3.io/v1/openapi.json",
                     "docs": "https://www.volt3.io/developers",
@@ -2244,6 +2250,127 @@
           }
         }
       }
+    },
+    "/keys": {
+      "post": {
+        "tags": [
+          "keys"
+        ],
+        "operationId": "createInstantKey",
+        "summary": "Get an API key with one request",
+        "description": "Creates an API key at once: no wallet, no account, no email and no request body. Send it as the x-api-key header. It gives your program its own limit instead of the one shared by everyone at its network address, on this API and on the MCP server. The key is shown only in this answer, so store it. It works for 30 days and cannot be extended: create the next one before it expires, and both work until then. It reads public data only and proves no wallet identity. Reuse one key rather than creating one per run: an address gets 50 in 24 hours, and the instant keys issued to one address share a limit. A key made with a wallet has a higher limit and does not expire.",
+        "security": [
+          {}
+        ],
+        "responses": {
+          "201": {
+            "description": "The new key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstantKey"
+                },
+                "example": {
+                  "key": "volt_instant_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+                  "id": "00000000-0000-4000-8000-000000000000",
+                  "kind": "instant",
+                  "scope": "market.read",
+                  "created_at": "2027-01-01T00:00:00.000Z",
+                  "expires_at": "2027-01-31T00:00:00.000Z",
+                  "limits": {
+                    "requests_per_minute": 600,
+                    "requests_per_minute_per_issuing_address": 3600
+                  },
+                  "docs_url": "https://www.volt3.io/developers#keys"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "description": "This address created too many keys. Wait for `Retry-After` seconds; keys it already has keep working.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No instant key is available right now. Retry after the number of seconds in Retry-After, or read without a key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "keys"
+        ],
+        "operationId": "revokeInstantKey",
+        "summary": "Revoke an instant key",
+        "description": "Revokes the instant key the request is sent with: whoever holds a key can end it, for example after a leak. It stops working within a minute. Revoking it again is fine. Keys made with a wallet are revoked on the wallet's page instead.",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The key is revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "revoked"
+                  ],
+                  "properties": {
+                    "revoked": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  }
+                },
+                "example": {
+                  "revoked": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "description": "The request has no key, one that does not exist, or a key made with a wallet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2252,7 +2379,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "x-api-key",
-        "description": "Optional free API key (higher limits). Create one on the developer page."
+        "description": "Optional free API key. Get one at once with POST /keys, or make one with a wallet on the developer page for higher limits."
       },
       "bearer": {
         "type": "http",
@@ -2262,7 +2389,7 @@
     },
     "responses": {
       "Unauthorized": {
-        "description": "The API key is malformed, unknown or revoked. Omit it to use the anonymous limits.",
+        "description": "The API key is malformed, unknown, expired or revoked. Omit it to use the anonymous limits.",
         "content": {
           "application/json": {
             "schema": {
@@ -2313,6 +2440,74 @@
       }
     },
     "schemas": {
+      "InstantKey": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "id",
+          "kind",
+          "scope",
+          "created_at",
+          "expires_at",
+          "limits",
+          "docs_url"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^volt_instant_[A-Za-z0-9_-]{43}$",
+            "description": "The key. Send it as the x-api-key header (or Authorization: Bearer). Shown only once; Volt keeps only its hash."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Names the key without revealing it, e.g. in a support request."
+          },
+          "kind": {
+            "type": "string",
+            "const": "instant"
+          },
+          "scope": {
+            "type": "string",
+            "const": "market.read",
+            "description": "What the key allows: reading public market data on this API and the MCP server. No wallet identity, private data or trading."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The key stops working at this time, 30 days after it was created. A request with it then answers 401, and the message says that it expired."
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "requests_per_minute",
+              "requests_per_minute_per_issuing_address"
+            ],
+            "properties": {
+              "requests_per_minute": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Requests per minute with this key. The API and the MCP server are counted separately."
+              },
+              "requests_per_minute_per_issuing_address": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Requests per minute for all instant keys issued to the same network address together (an IPv4 address or an IPv6 /64)."
+              }
+            }
+          },
+          "docs_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
       "Collection": {
         "type": "object",
         "additionalProperties": false,

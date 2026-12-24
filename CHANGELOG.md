@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+- Get a free API key without a wallet: `POST /v1/keys`. It works for 30 days on the REST API and the MCP server, with its own limit of 600 requests per minute. Revoke it with `DELETE /v1/keys`.
 - In 1.10.0, `GET /v1/communities` and `list_communities` can also sort by `active_wallets` (number of active wallets) and `volume` (SOL traded). Rows and community reports include `volume_sol`. Collections made up mostly of compressed NFTs are not ranked.
 - Holder and community reports cover more collections: those grouped by creator, and those whose compressed NFTs Volt has indexed in full. A collection without holder data returns HTTP 409 with `holders_not_covered` and the reason.
 - `openapi.json` synced with the live document.
