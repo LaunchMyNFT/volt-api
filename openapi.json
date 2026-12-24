@@ -1632,6 +1632,101 @@
         }
       }
     },
+    "/collections/{id}/launch": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "getCollectionLaunches",
+        "summary": "A collection's LaunchMyNFT launches: limit and minted count of each",
+        "description": "Every verified launch of the collection on LaunchMyNFT, oldest first. Several are normal: a creator can extend a collection with another launch, which has its own page, limit and count. LaunchMyNFT does not record which launches are extensions, so this answer does not say. NFTs can also be added outside any launch, or burned, so the counts need not add up to the current supply in /collections/{id}. A launch is listed when its on-chain mint machine, the public LaunchMyNFT record of that machine's owner and the collection itself agree. Not covered: hidden launches, LaunchMyNFT's oldest candy machines, and launches whose account closed before Volt first read it. A new launch usually appears within two hours.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Volt collection id or on-chain collection address.",
+            "example": "skulrz-pfp",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The verified launches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionLaunches"
+                },
+                "example": {
+                  "address": "J2zeQsTp2K7H94cgz7anXgpP85tn2tAeC9dQMRZccDWr",
+                  "launches": [
+                    {
+                      "id": "fheVl5Q8dCTJaGBmyPk5",
+                      "name": "SkulRz PFP",
+                      "mint_page": "https://launchmynft.io/mint/skulrzpfp",
+                      "launch_limit": 5031,
+                      "minted": 5031,
+                      "editions": false,
+                      "deployed_at": "2026-05-12T20:53:09.754Z",
+                      "observed_at": "2026-12-24T16:29:51.473Z"
+                    },
+                    {
+                      "id": "oj6LUcWjy7rb0W9JKcEU",
+                      "name": "Skull 1",
+                      "mint_page": "https://launchmynft.io/collections/8mgaHaVojRfBgC4HgrQnMqdvAQKLyqswoukvkJ9Dt82U/oj6LUcWjy7rb0W9JKcEU",
+                      "launch_limit": 19,
+                      "minted": 19,
+                      "editions": false,
+                      "deployed_at": "2026-07-10T15:56:30.922Z",
+                      "observed_at": "2026-12-24T16:29:51.473Z"
+                    }
+                  ],
+                  "total": 2,
+                  "unverified": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "no_verified_launch: Volt has verified no LaunchMyNFT launch of this collection. This does not prove that there was none. Retrying soon does not help.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "description": "launch_unavailable: Whether this collection has a verified launch is not known. Volt has not finished checking its mint machines, its launch data is out of date, or a machine's own LaunchMyNFT record cannot be found. temporarily_unavailable: the data store did not answer. Retry after the Retry-After seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/collections/{id}/history": {
       "get": {
         "tags": [
@@ -5266,6 +5361,103 @@
           }
         }
       },
+      "CollectionLaunches": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address",
+          "launches",
+          "total",
+          "unverified"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+            "description": "The on-chain collection address the launches mint into."
+          },
+          "launches": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "Verified LaunchMyNFT launches of this collection, oldest first by deployed_at, those without one last. At most 100.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "mint_page",
+                "launch_limit",
+                "minted",
+                "editions",
+                "deployed_at",
+                "observed_at"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "LaunchMyNFT's id of the launch. https://launchmynft.io/v1/collections/{id} answers its public record."
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "The launch's name on LaunchMyNFT, set by its creator. It can differ from the collection's."
+                },
+                "mint_page": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "The launch's page on LaunchMyNFT."
+                },
+                "launch_limit": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "How many NFTs this launch may mint in all, as configured at observed_at. It can be lowered or raised after the launch, and creators often lower it to minted to end one, so it is not the size at launch. Null when editions is true."
+                },
+                "minted": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "NFTs minted through this launch up to observed_at. Burned ones still count."
+                },
+                "editions": {
+                  "type": "boolean",
+                  "description": "True for an editions launch, which has no limit: launch_limit is then null."
+                },
+                "deployed_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "When LaunchMyNFT recorded the launch. Null when it did not."
+                },
+                "observed_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "launch_limit and minted are what the chain showed at this time. Read every few minutes while a launch is minting, otherwise hourly (daily for launches on LaunchMyNFT's earlier program). When the launch's account has been closed, this stays the last time it was seen."
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Number of verified launches."
+          },
+          "unverified": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Other mint machines on chain that name this collection but are not verified launches of it. Anyone can create one, so this says nothing about the collection."
+          }
+        }
+      },
       "History": {
         "type": "object",
         "additionalProperties": false,
@@ -7225,6 +7417,8 @@
                   "ranks_unavailable",
                   "holders_unavailable",
                   "holders_not_covered",
+                  "no_verified_launch",
+                  "launch_unavailable",
                   "community_unavailable",
                   "index_unavailable"
                 ],

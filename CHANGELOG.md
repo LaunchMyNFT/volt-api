@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+- In 1.14.0, see a collection's LaunchMyNFT launches: `GET /v1/collections/{id}/launch` and the MCP tool `get_collection_launches`. Each verified launch has its limit and minted count.
 - In 1.13.0, page through every NFT Volt knows in a collection, listed or not: `GET /v1/collections/{id}/nfts` and the MCP tool `get_collection_nfts`. Filter by listed, trait, SOL price or rarity rank. A page counts as 1 request per started 10 of its `limit`. `complete` and `incomplete_reasons` say when some may be missing.
 - `/listings`: `max_price_sol` and `min_price_sol` include a listing at exactly that price, a long trait filter can be paged, and `complete` is false when a filter could not judge some listings.
 - In 1.12.0, see what buying into a collection costs: `GET /v1/collections/{id}/liquidity` and the MCP tool `get_collection_liquidity`. It returns the all-in cost of the cheapest 1, 5 and 10 NFTs, the listings and funded offers within 5, 10 and 20% of the best price, and the spread. A number Volt is not sure of is null with a reason.
