@@ -4524,7 +4524,7 @@
               "taker_fee_bps",
               "lp_fee_bps"
             ],
-            "description": "Charges included in the all-in price, in basis points (100 = 1%). A royalty_bps of 0 means that no royalty is included: the NFT has none, or Volt could not read it.",
+            "description": "Charges included in the all-in price, in basis points (100 = 1%). A royalty_bps of 0 means that no royalty is included: the NFT has none, the marketplace does not charge it for this listing, or Volt could not read it.",
             "properties": {
               "royalty_bps": {
                 "type": "integer",

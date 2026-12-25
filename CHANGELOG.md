@@ -8,6 +8,7 @@
 - In 1.16.0, rank the busiest collections over 24 hours, 7, 30 or 90 days by volume, sales or distinct buyers: `GET /v1/collections/rankings` and the MCP tool `list_collection_rankings`. Each entry has `largest_sale_share` and `top_buyer_share`: a high value means that its figures rest on one sale or on one wallet. Some sales are not counted, and the endpoint's description lists which.
 - In 1.15.0, see what a wallet bought and later sold: `GET /v1/wallets/{address}/trades` and the MCP tool `get_wallet_trades`. Each row has both sales, what the wallet paid and received where known, and the difference. Transfers are not tracked, and an unknown amount is null.
 - Sales paid in USDC on Tensor and OpenSea are now counted, with their USDC price and their SOL value at the time of the sale. The main Phygitals collection has them since 27 August, all others since 25 November. Sales in other tokens there, and sales in any token on Magic Eden, are still not counted.
+- Lower, correct prices for some Tensor pool listings: Tensor does not charge the creator royalty on NFTs that do not enforce it, so `all_in_lamports` and floors leave it out and `royalty_bps` is 0.
 - `openapi.json` synced with the live document.
 
 ## 2026-12-24

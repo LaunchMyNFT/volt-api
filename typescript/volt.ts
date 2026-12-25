@@ -639,7 +639,7 @@ export type Listing = {
   price_amount: string | null;
   /** Checkout price in the currency's base units, for stablecoin listings. */
   all_in_amount: string | null;
-  /** Charges included in the all-in price, in basis points (100 = 1%). A royalty_bps of 0 means that no royalty is included: the NFT has none, or Volt could not read it. */
+  /** Charges included in the all-in price, in basis points (100 = 1%). A royalty_bps of 0 means that no royalty is included: the NFT has none, the marketplace does not charge it for this listing, or Volt could not read it. */
   fees: {
     royalty_bps: number;
     taker_fee_bps: number;
