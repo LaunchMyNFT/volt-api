@@ -61,6 +61,10 @@
     {
       "name": "keys",
       "description": "Instant API keys: create one with a single request, and revoke it."
+    },
+    {
+      "name": "events",
+      "description": "Listings, price changes, delistings and sales as they happen: a live stream, and pages of the last 30 days. Recorded since 25 December 2026."
     }
   ],
   "paths": {
@@ -3510,6 +3514,296 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "operationId": "listEvents",
+        "summary": "Market events, oldest first",
+        "x-volt-made-up-example": true,
+        "description": "New listings, price changes, delistings and sales on Solana's NFT marketplaces, in the order Volt recorded them. Use it to catch up or to poll. For live events use the stream, for older sales /sales.\n\n- Without a cursor it starts at the oldest event kept. Events are kept for 30 days and recorded since 25 December 2026.\n- `next_cursor` is always set, also at the end, where it returns what is new since. It works with any filter, and as the stream's Last-Event-ID.\n- Go on while `has_more` is true, also after an empty page: one page searches 250,000 entries of the log at most, about three days.\n- `coverage` says since when each marketplace is recorded, `gaps` what is missing after that.\n- A page counts as 1 request per 100 events of `limit`.\n\nWhat to know about events:\n\n- Store events by `id`. The same event can arrive more than once, and a correction has the same `id` and a higher `revision`: keep the highest.\n- The type `removed` means that the event did not happen: events come from processed transactions, not finalized ones, and in rare cases the chain drops one afterwards. Delete what you keep under that `id`, and ignore it if you have nothing. It can come days later, through every filter that let the event through.\n- Volt checks sales for this. A listing, price change or delisting is only removed when its transaction also had a sale.\n- For the order on the chain sort by `slot`, `transaction_index`, `outer_instruction_index` and `inner_instruction_index`, with null first in the last one.\n- Different filters must all match, and any value within one filter.\n- Not included: offers, listings reserved for one buyer, and listings that end without a transaction of their own marketplace (expired, or the NFT was moved or burned).",
+        "parameters": [
+          {
+            "name": "collections",
+            "in": "query",
+            "required": false,
+            "description": "Only these collections: up to 50 Volt collection ids or on-chain addresses, comma-separated.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "wallets",
+            "in": "query",
+            "required": false,
+            "description": "Only events with one of these wallets as buyer or seller: up to 25 addresses, comma-separated.",
+            "schema": {
+              "type": "string",
+              "minLength": 32
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "description": "Only these types, comma-separated: `sale`, `listing`, `listing_update`, `delisting`, `removed`. All of them by default.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "marketplaces",
+            "in": "query",
+            "required": false,
+            "description": "Only these marketplaces, comma-separated: `magic_eden`, `tensor`, `opensea`, `orbis`, `phygitals`, `collector_crypt`. By default all but `phygitals`, `collector_crypt`, which sell tokenised cards in high volume; nearly every Phygitals sale is the operator buying a card back. With `collections` or `wallets` the default is all of them.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page, or the id of an event of the stream.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "ExampleSignature111111111111111111111111111111111111111111111111111111111111111111111111:3:sale",
+                      "revision": 1,
+                      "type": "sale",
+                      "collection": {
+                        "id": "example-collection",
+                        "name": "Example Collection",
+                        "resolved": true
+                      },
+                      "mint": "ExampleMint111111111111111111111111111111111",
+                      "marketplace": "tensor",
+                      "seller": "ExampleSeller1111111111111111111111111111111",
+                      "buyer": "ExampleBuyer11111111111111111111111111111111",
+                      "side": "buy",
+                      "amount": 2000000000,
+                      "currency": null,
+                      "buyer_paid": 2140000000,
+                      "seller_received": 1960000000,
+                      "signature": "ExampleSignature111111111111111111111111111111111111111111111111111111111111111111111111",
+                      "instruction_index": 3,
+                      "slot": 500000000,
+                      "transaction_index": 512,
+                      "outer_instruction_index": 3,
+                      "inner_instruction_index": null,
+                      "block_time": "2027-01-01T00:00:00.000Z",
+                      "observed_at": "2027-01-01T00:00:01.000Z",
+                      "previous": null
+                    }
+                  ],
+                  "next_cursor": "EXAMPLE_CURSOR",
+                  "has_more": false,
+                  "gaps": [],
+                  "coverage": [
+                    {
+                      "marketplace": "magic_eden",
+                      "since": "2026-12-31T00:00:00.000Z",
+                      "since_slot": 499000000
+                    },
+                    {
+                      "marketplace": "tensor",
+                      "since": "2026-12-31T00:00:00.000Z",
+                      "since_slot": 499000000
+                    },
+                    {
+                      "marketplace": "opensea",
+                      "since": "2026-12-31T00:00:00.000Z",
+                      "since_slot": 499000000
+                    },
+                    {
+                      "marketplace": "orbis",
+                      "since": "2026-12-31T00:00:00.000Z",
+                      "since_slot": 499000000
+                    },
+                    {
+                      "marketplace": "phygitals",
+                      "since": "2026-12-31T00:00:00.000Z",
+                      "since_slot": 499000000
+                    },
+                    {
+                      "marketplace": "collector_crypt",
+                      "since": "2026-12-31T00:00:00.000Z",
+                      "since_slot": 499000000
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "410": {
+            "description": "cursor_expired: the cursor is older than the oldest event kept, and the message says how many entries were missed. log_reset: it belongs to an event log that no longer exists. Start again without a cursor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/events/stream": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "operationId": "streamEvents",
+        "summary": "Market events, live",
+        "x-volt-made-up-example": true,
+        "description": "New listings, price changes, delistings and sales on Solana's NFT marketplaces, in the order Volt recorded them. Sent as server-sent events, usually within two seconds of the block.\n\nNeeds an API key, sent as a header. An instant key is enough: POST https://api.volt3.io/v1/keys. A browser's EventSource cannot send one, so read the stream with fetch.\n\n- It starts with the events from now on. The first `id` comes at once.\n- `event` is the type of the event, `heartbeat` (data is `{}`) after 15 seconds without an event, or `gap` when something is missing (data is an EventGap). After a gap the stream goes on.\n- Connections end at any time, for example when Volt releases a new version. Reconnect with the last id you received in the `Last-Event-ID` header, and you miss nothing. Only a gap about the position you sent has no `id`.\n- Reconnect as well when nothing has arrived for 45 seconds.\n\nWhat to know about events:\n\n- Store events by `id`. The same event can arrive more than once, and a correction has the same `id` and a higher `revision`: keep the highest.\n- The type `removed` means that the event did not happen: events come from processed transactions, not finalized ones, and in rare cases the chain drops one afterwards. Delete what you keep under that `id`, and ignore it if you have nothing. It can come days later, through every filter that let the event through.\n- Volt checks sales for this. A listing, price change or delisting is only removed when its transaction also had a sale.\n- For the order on the chain sort by `slot`, `transaction_index`, `outer_instruction_index` and `inner_instruction_index`, with null first in the last one.\n- Different filters must all match, and any value within one filter.\n- Not included: offers, listings reserved for one buyer, and listings that end without a transaction of their own marketplace (expired, or the NFT was moved or burned).\n\nLimits:\n\n- 5 open streams per key, and 20 for all instant keys issued to one address.\n- Connecting counts as 1 request, and so does every started 10 events sent, and every 250,000 entries of the log searched when you go on from an old position. The stream has a budget of its own for this, as large as the key's. When it is used up, the stream pauses until the next minute and skips nothing.\n- A reader that takes less than about 1 KB a second is disconnected.",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "collections",
+            "in": "query",
+            "required": false,
+            "description": "Only these collections: up to 50 Volt collection ids or on-chain addresses, comma-separated.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "wallets",
+            "in": "query",
+            "required": false,
+            "description": "Only events with one of these wallets as buyer or seller: up to 25 addresses, comma-separated.",
+            "schema": {
+              "type": "string",
+              "minLength": 32
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "description": "Only these types, comma-separated: `sale`, `listing`, `listing_update`, `delisting`, `removed`. All of them by default.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "marketplaces",
+            "in": "query",
+            "required": false,
+            "description": "Only these marketplaces, comma-separated: `magic_eden`, `tensor`, `opensea`, `orbis`, `phygitals`, `collector_crypt`. By default all but `phygitals`, `collector_crypt`, which sell tokenised cards in high volume; nearly every Phygitals sale is the operator buying a card back. With `collections` or `wallets` the default is all of them.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "required": false,
+            "description": "Where to go on: the id of the last message received, or next_cursor of /events. The filters may differ from before.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stream. The schema is that of the data of one message, except a gap or heartbeat.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                },
+                "example": "retry: 2500\n\nid: EXAMPLE_CURSOR\nevent: heartbeat\ndata: {}\n\nid: EXAMPLE_CURSOR\nevent: sale\ndata: {\"id\":\"ExampleSignature111111111111111111111111111111111111111111111111111111111111111111111111:3:sale\",\"revision\":1,\"type\":\"sale\",\"collection\":{\"id\":\"example-collection\",\"name\":\"Example Collection\",\"resolved\":true},\"mint\":\"ExampleMint111111111111111111111111111111111\",\"marketplace\":\"tensor\",\"seller\":\"ExampleSeller1111111111111111111111111111111\",\"buyer\":\"ExampleBuyer11111111111111111111111111111111\",\"side\":\"buy\",\"amount\":2000000000,\"currency\":null,\"buyer_paid\":2140000000,\"seller_received\":1960000000,\"signature\":\"ExampleSignature111111111111111111111111111111111111111111111111111111111111111111111111\",\"instruction_index\":3,\"slot\":500000000,\"transaction_index\":512,\"outer_instruction_index\":3,\"inner_instruction_index\":null,\"block_time\":\"2027-01-01T00:00:00.000Z\",\"observed_at\":\"2027-01-01T00:00:01.000Z\",\"previous\":null}\n\nid: EXAMPLE_CURSOR\nevent: removed\ndata: {\"id\":\"ExampleSignature111111111111111111111111111111111111111111111111111111111111111111111111:3:sale\",\"revision\":2,\"type\":\"removed\",\"collection\":{\"id\":\"example-collection\",\"name\":\"Example Collection\",\"resolved\":true},\"mint\":\"ExampleMint111111111111111111111111111111111\",\"marketplace\":\"tensor\",\"seller\":\"ExampleSeller1111111111111111111111111111111\",\"buyer\":\"ExampleBuyer11111111111111111111111111111111\",\"side\":\"buy\",\"amount\":2000000000,\"currency\":null,\"buyer_paid\":2140000000,\"seller_received\":1960000000,\"signature\":\"ExampleSignature111111111111111111111111111111111111111111111111111111111111111111111111\",\"instruction_index\":3,\"slot\":500000000,\"transaction_index\":512,\"outer_instruction_index\":3,\"inner_instruction_index\":null,\"block_time\":\"2027-01-01T00:00:00.000Z\",\"observed_at\":\"2027-01-02T00:00:00.000Z\",\"previous\":{\"type\":\"sale\",\"collection\":null,\"seller\":null,\"buyer\":null}}\n\n"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "description": "The key is missing, malformed, unknown, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "description": "Too many open streams, or the key's stream budget is used up. Wait for Retry-After seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -8216,7 +8510,9 @@
                   "launch_unavailable",
                   "community_unavailable",
                   "rankings_unavailable",
-                  "index_unavailable"
+                  "index_unavailable",
+                  "cursor_expired",
+                  "log_reset"
                 ],
                 "description": "Stable machine-readable code. New codes may be added; treat unknown ones like the HTTP status."
               },
@@ -8347,6 +8643,433 @@
               "null"
             ],
             "description": "Age of that report when this response was made (responses are cached for up to 5 s)."
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "revision",
+          "type",
+          "collection",
+          "mint",
+          "marketplace",
+          "seller",
+          "buyer",
+          "side",
+          "amount",
+          "currency",
+          "buyer_paid",
+          "seller_received",
+          "signature",
+          "instruction_index",
+          "slot",
+          "transaction_index",
+          "outer_instruction_index",
+          "inner_instruction_index",
+          "block_time",
+          "observed_at",
+          "previous"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stays the same when the event is repeated or corrected."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Higher in a correction, which replaces the event."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "listing",
+              "listing_update",
+              "delisting",
+              "removed"
+            ],
+            "description": "listing: listed, or Volt cannot tell whether it was listed before. listing_update: the price of a listing was changed. delisting: the owner cancelled it. sale: sold. removed: the event did not happen. previous.type is what it was, and the other fields still say what it said."
+          },
+          "collection": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "resolved"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Works in every endpoint that takes a collection."
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Null when the collection has none, or resolved is false."
+              },
+              "resolved": {
+                "type": "boolean",
+                "description": "Almost always true. False: Volt could not look this collection up at that moment. Then id is Volt's internal id instead of the usual one, and name is null although the collection may have one. GET /collections/{id} with it returns both."
+              }
+            }
+          },
+          "mint": {
+            "type": "string"
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "magic_eden",
+              "tensor",
+              "opensea",
+              "orbis",
+              "phygitals",
+              "collector_crypt",
+              "other"
+            ]
+          },
+          "seller": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For a listing the owner. Can be a program's account, such as a pool."
+          },
+          "buyer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sales only."
+          },
+          "side": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sales only. buy: someone bought a listing. sell: someone sold into an offer or pool. Null when Volt cannot tell, as when a sale of a Magic Eden listing has no order in its transaction that shows it.",
+            "enum": [
+              "buy",
+              "sell",
+              null
+            ]
+          },
+          "amount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The marketplace's price in base units of currency: of the sale, or asked for. Null when the transaction does not show it, as for most delistings. For a sale into or out of a Tensor pool it leaves out the pool owner's margin.",
+            "minimum": 0
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "mint",
+                  "symbol",
+                  "decimals"
+                ],
+                "properties": {
+                  "mint": {
+                    "type": "string"
+                  },
+                  "symbol": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "decimals": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The token of the amounts. Null is SOL, in lamports. Says nothing when the amounts are null."
+          },
+          "buyer_paid": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Sales only. What the buyer paid with fees and royalties, when the transaction proves it.",
+            "minimum": 0
+          },
+          "seller_received": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Sales only. What the seller received after fees and royalties, when the transaction proves it.",
+            "minimum": 0
+          },
+          "signature": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Solana transaction."
+          },
+          "instruction_index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Tells apart the events of one transaction. Not their order."
+          },
+          "slot": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "transaction_index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The transaction's place in its block. Null for events that were added later."
+          },
+          "outer_instruction_index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Which instruction of the transaction, from 0. Null when Volt does not know it."
+          },
+          "inner_instruction_index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Which of the instructions called under that one, from 0, as innerInstructions of Solana's RPC counts them. Null when it is the outer instruction itself, or outer_instruction_index is null."
+          },
+          "block_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The chain's estimate, in whole seconds. Null when Volt does not know it, which can happen to a sale that was found later.",
+            "format": "date-time"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When Volt recorded this revision."
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type",
+                  "collection",
+                  "seller",
+                  "buyer"
+                ],
+                "properties": {
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "collection": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "name",
+                          "resolved"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Works in every endpoint that takes a collection."
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Null when the collection has none, or resolved is false."
+                          },
+                          "resolved": {
+                            "type": "boolean",
+                            "description": "Almost always true. False: Volt could not look this collection up at that moment. Then id is Volt's internal id instead of the usual one, and name is null although the collection may have one. GET /collections/{id} with it returns both."
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "seller": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "buyer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "In a correction: what these fields said before, where that changed. A correction arrives through every filter that any earlier revision matched, so it need not match yours any more."
+          }
+        }
+      },
+      "EventGap": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reason",
+          "marketplaces",
+          "from_slot",
+          "to_slot",
+          "missed_positions"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "source_gap: Volt did not receive or record these slots. outbox_lost, unreadable_entry: recorded events were lost before they reached the log. cursor_expired: your position is older than the events kept. log_reset: your position belongs to a log that no longer exists. New reasons may be added."
+          },
+          "marketplaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "magic_eden",
+                "tensor",
+                "opensea",
+                "orbis",
+                "phygitals",
+                "collector_crypt"
+              ]
+            },
+            "description": "Where something may be missing. Gaps are sent whatever the filter."
+          },
+          "from_slot": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "First slot that may be incomplete. Null when Volt does not know it."
+          },
+          "to_slot": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Last slot that may be incomplete. Some of its events may still arrive later."
+          },
+          "missed_positions": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "cursor_expired only: how many entries of the whole log are gone, whatever the filter."
+          }
+        }
+      },
+      "EventList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor",
+          "has_more",
+          "gaps",
+          "coverage"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "Where to go on. Always set."
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "True when there may be more now, also when this page is empty. False at the end: ask again later with next_cursor."
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventGap"
+            },
+            "description": "Gaps recorded between this page's cursor and next_cursor."
+          },
+          "coverage": {
+            "type": "array",
+            "description": "Since when each marketplace is recorded. Null when it is not recorded yet.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "marketplace",
+                "since",
+                "since_slot"
+              ],
+              "properties": {
+                "marketplace": {
+                  "type": "string",
+                  "enum": [
+                    "magic_eden",
+                    "tensor",
+                    "opensea",
+                    "orbis",
+                    "phygitals",
+                    "collector_crypt"
+                  ]
+                },
+                "since": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "since_slot": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
           }
         }
       }

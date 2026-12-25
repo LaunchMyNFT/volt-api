@@ -1,4 +1,4 @@
-// Client for Volt's read-only Solana NFT API, version 1.16.0. Copy this file into your project.
+// Client for Volt's read-only Solana NFT API, version 1.17.0. Copy this file into your project.
 // Docs: https://www.volt3.io/developers#typescript  Source: https://github.com/LaunchMyNFT/volt-api (MIT)
 // No dependencies. Needs fetch and AbortSignal.any: Node 20.3, current browsers, Cloudflare Workers.
 // Generated from the OpenAPI document: do not edit, take the current file instead.
@@ -114,13 +114,16 @@ export function volt({ key, baseUrl = "https://api.volt3.io/v1", timeoutMs = 15_
     return read(path, args, call);
   }
 
-  /** Every page of a read with a `cursor`, whole. Some lists have figures on their first page only. */
+  /**
+   * Every page of a read with a `cursor`, whole. Some lists have figures on their first page only. `/events` ends where
+   * nothing newer is recorded yet: keep the last page's `next_cursor` and go on from it later.
+   */
   async function* pages<P extends PagedPath>(path: P, ...[args = {}, call]: Rest<P, VoltCall>): AsyncGenerator<Answer<P>, void> {
     let cursor = (args as { cursor?: string }).cursor;
     do {
       const page = await read(path, { ...args, cursor }, call);
       yield page;
-      cursor = page.next_cursor ?? undefined;
+      cursor = (page as { has_more?: boolean }).has_more === false ? undefined : page.next_cursor ?? undefined;
     } while (cursor);
   }
 
@@ -471,6 +474,24 @@ export interface Reads {
   "/openapi.json": {
     args: {};
     answer: Record<string, unknown>;
+  };
+  /** Market events, oldest first. New listings, price changes, delistings and sales on Solana's NFT marketplaces, in the order Volt recorded them. Use it to catch up or to poll. For live events use the stream, for older sales /sales. - Without a cursor it starts at the oldest event kept. Events are kept for 30 days and recorded since 25 December 2026. - `next_cursor` is always set, also at the end, where it returns what is new since. It works with any filter, and as the stream's Last-Event-ID. - Go on while `has_more` is true, also after an empty page: one page searches 250,000 entries of the log at most, about three days. - `coverage` says since when each marketplace is recorded, `gaps` what is missing after that. - A page counts as 1 request per 100 events of `limit`. What to know about events: - Store events by `id`. The same event can arrive more than once, and a correction has the same `id` and a higher `revision`: keep the highest. - The type `removed` means that the event did not happen: events come from processed transactions, not finalized ones, and in rare cases the chain drops one afterwards. Delete what you keep under that `id`, and ignore it if you have nothing. It can come days later, through every filter that let the event through. - Volt checks sales for this. A listing, price change or delisting is only removed when its transaction also had a sale. - For the order on the chain sort by `slot`, `transaction_index`, `outer_instruction_index` and `inner_instruction_index`, with null first in the last one. - Different filters must all match, and any value within one filter. - Not included: offers, listings reserved for one buyer, and listings that end without a transaction of their own marketplace (expired, or the NFT was moved or burned). */
+  "/events": {
+    args: {
+      /** Only these collections: up to 50 Volt collection ids or on-chain addresses, comma-separated. */
+      collections?: string;
+      /** Only events with one of these wallets as buyer or seller: up to 25 addresses, comma-separated. */
+      wallets?: string;
+      /** Only these types, comma-separated: `sale`, `listing`, `listing_update`, `delisting`, `removed`. All of them by default. */
+      types?: string;
+      /** Only these marketplaces, comma-separated: `magic_eden`, `tensor`, `opensea`, `orbis`, `phygitals`, `collector_crypt`. By default all but `phygitals`, `collector_crypt`, which sell tokenised cards in high volume; nearly every Phygitals sale is the operator buying a card back. With `collections` or `wallets` the default is all of them. */
+      marketplaces?: string;
+      /** Page size. */
+      limit?: number;
+      /** next_cursor of the previous page, or the id of an event of the stream. */
+      cursor?: string;
+    };
+    answer: EventList;
   };
 }
 
@@ -1541,7 +1562,7 @@ export type CollectionList = {
 export type ApiError = {
   error: {
     /** Stable machine-readable code. New codes may be added; treat unknown ones like the HTTP status. */
-    code: "invalid_parameter" | "invalid_api_key" | "not_found" | "method_not_allowed" | "rate_limited" | "internal_error" | "temporarily_unavailable" | "traits_refreshing" | "traits_unavailable" | "ranks_unavailable" | "holders_unavailable" | "holders_not_covered" | "no_verified_launch" | "launch_unavailable" | "community_unavailable" | "rankings_unavailable" | "index_unavailable";
+    code: "invalid_parameter" | "invalid_api_key" | "not_found" | "method_not_allowed" | "rate_limited" | "internal_error" | "temporarily_unavailable" | "traits_refreshing" | "traits_unavailable" | "ranks_unavailable" | "holders_unavailable" | "holders_not_covered" | "no_verified_launch" | "launch_unavailable" | "community_unavailable" | "rankings_unavailable" | "index_unavailable" | "cursor_expired" | "log_reset";
     /** Human-readable explanation. */
     message: string;
     docs_url: string;
@@ -1576,4 +1597,99 @@ export type Status = {
   heartbeat_at: string | null;
   /** Age of that report when this response was made (responses are cached for up to 5 s). */
   heartbeat_age_seconds: number | null;
+};
+
+export type Event = {
+  /** Stays the same when the event is repeated or corrected. */
+  id: string;
+  /** Higher in a correction, which replaces the event. */
+  revision: number;
+  /** listing: listed, or Volt cannot tell whether it was listed before. listing_update: the price of a listing was changed. delisting: the owner cancelled it. sale: sold. removed: the event did not happen. previous.type is what it was, and the other fields still say what it said. */
+  type: "sale" | "listing" | "listing_update" | "delisting" | "removed";
+  collection: {
+    /** Works in every endpoint that takes a collection. */
+    id: string;
+    /** Null when the collection has none, or resolved is false. */
+    name: string | null;
+    /** Almost always true. False: Volt could not look this collection up at that moment. Then id is Volt's internal id instead of the usual one, and name is null although the collection may have one. GET /collections/{id} with it returns both. */
+    resolved: boolean;
+  };
+  mint: string;
+  marketplace: "magic_eden" | "tensor" | "opensea" | "orbis" | "phygitals" | "collector_crypt" | "other";
+  /** For a listing the owner. Can be a program's account, such as a pool. */
+  seller: string | null;
+  /** Sales only. */
+  buyer: string | null;
+  /** Sales only. buy: someone bought a listing. sell: someone sold into an offer or pool. Null when Volt cannot tell, as when a sale of a Magic Eden listing has no order in its transaction that shows it. */
+  side: "buy" | "sell" | null;
+  /** The marketplace's price in base units of currency: of the sale, or asked for. Null when the transaction does not show it, as for most delistings. For a sale into or out of a Tensor pool it leaves out the pool owner's margin. */
+  amount: number | null;
+  /** The token of the amounts. Null is SOL, in lamports. Says nothing when the amounts are null. */
+  currency: {
+    mint: string;
+    symbol: string | null;
+    decimals: number | null;
+  } | null;
+  /** Sales only. What the buyer paid with fees and royalties, when the transaction proves it. */
+  buyer_paid: number | null;
+  /** Sales only. What the seller received after fees and royalties, when the transaction proves it. */
+  seller_received: number | null;
+  /** The Solana transaction. */
+  signature: string | null;
+  /** Tells apart the events of one transaction. Not their order. */
+  instruction_index: number | null;
+  slot: number | null;
+  /** The transaction's place in its block. Null for events that were added later. */
+  transaction_index: number | null;
+  /** Which instruction of the transaction, from 0. Null when Volt does not know it. */
+  outer_instruction_index: number | null;
+  /** Which of the instructions called under that one, from 0, as innerInstructions of Solana's RPC counts them. Null when it is the outer instruction itself, or outer_instruction_index is null. */
+  inner_instruction_index: number | null;
+  /** The chain's estimate, in whole seconds. Null when Volt does not know it, which can happen to a sale that was found later. */
+  block_time: string | null;
+  /** When Volt recorded this revision. */
+  observed_at: string;
+  /** In a correction: what these fields said before, where that changed. A correction arrives through every filter that any earlier revision matched, so it need not match yours any more. */
+  previous: {
+    type: string | null;
+    collection: {
+      /** Works in every endpoint that takes a collection. */
+      id: string;
+      /** Null when the collection has none, or resolved is false. */
+      name: string | null;
+      /** Almost always true. False: Volt could not look this collection up at that moment. Then id is Volt's internal id instead of the usual one, and name is null although the collection may have one. GET /collections/{id} with it returns both. */
+      resolved: boolean;
+    } | null;
+    seller: string | null;
+    buyer: string | null;
+  } | null;
+};
+
+export type EventGap = {
+  /** source_gap: Volt did not receive or record these slots. outbox_lost, unreadable_entry: recorded events were lost before they reached the log. cursor_expired: your position is older than the events kept. log_reset: your position belongs to a log that no longer exists. New reasons may be added. */
+  reason: string;
+  /** Where something may be missing. Gaps are sent whatever the filter. */
+  marketplaces: Array<"magic_eden" | "tensor" | "opensea" | "orbis" | "phygitals" | "collector_crypt">;
+  /** First slot that may be incomplete. Null when Volt does not know it. */
+  from_slot: number | null;
+  /** Last slot that may be incomplete. Some of its events may still arrive later. */
+  to_slot: number | null;
+  /** cursor_expired only: how many entries of the whole log are gone, whatever the filter. */
+  missed_positions: number | null;
+};
+
+export type EventList = {
+  data: Array<Event>;
+  /** Where to go on. Always set. */
+  next_cursor: string;
+  /** True when there may be more now, also when this page is empty. False at the end: ask again later with next_cursor. */
+  has_more: boolean;
+  /** Gaps recorded between this page's cursor and next_cursor. */
+  gaps: Array<EventGap>;
+  /** Since when each marketplace is recorded. Null when it is not recorded yet. */
+  coverage: Array<{
+    marketplace: "magic_eden" | "tensor" | "opensea" | "orbis" | "phygitals" | "collector_crypt";
+    since: string | null;
+    since_slot: number | null;
+  }>;
 };

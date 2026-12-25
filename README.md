@@ -57,11 +57,21 @@ More in [`examples/`](examples).
 
 **TypeScript:** copy [`typescript/volt.ts`](typescript/volt.ts) into your project. It is one file without dependencies, with a type for every read, paging and retries. [How to use it](https://www.volt3.io/developers#typescript).
 
+## Follow the market live
+
+`GET /v1/events/stream` sends listings, price changes, delistings and sales as server-sent events. It needs a key, and an instant key is enough:
+
+```sh
+curl -N "https://api.volt3.io/v1/events/stream" -H "x-api-key: $VOLT_API_KEY"
+```
+
+`GET /v1/events` returns the same events in pages, to catch up or to poll. How to reconnect without missing anything, and what to do with corrections, is in the [reference](https://www.volt3.io/developers#stream-events).
+
 ## Use it from an AI agent
 
 For agents with MCP support, the server and skill are optional ways to use the same public data.
 
-1. **The MCP server** gives the agent read-only tools over the same data: search and top collections, the busiest collections over up to 90 days, collection summary, daily holder insights, community rankings, listings, traits, offers, purchase cost and offer depth, LaunchMyNFT launches, every NFT of a collection, collection sales, floor history, single NFTs and their sales, several collections or NFTs at once, recent sales, a wallet's listings, offers and sales, a wallet's purchases with their later resale, and the NFTs a wallet holds. Add `https://api.volt3.io/mcp` as a remote MCP server (Streamable HTTP). No sign-in is needed.
+1. **The MCP server** gives the agent read-only tools over the same data: search and top collections, the busiest collections over up to 90 days, collection summary, daily holder insights, community rankings, listings, traits, offers, purchase cost and offer depth, LaunchMyNFT launches, every NFT of a collection, collection sales, floor history, single NFTs and their sales, several collections or NFTs at once, recent sales, market events (listings, price changes, delistings and sales), a wallet's listings, offers and sales, a wallet's purchases with their later resale, and the NFTs a wallet holds. Add `https://api.volt3.io/mcp` as a remote MCP server (Streamable HTTP). No sign-in is needed.
 2. **The Agent Skill** in [`skills/volt-nft-market-data`](skills/volt-nft-market-data/SKILL.md) teaches the agent how to use those tools well: which tool answers which question, what all-in and net prices mean, how to page, when an answer is partial. Copy the folder into your agent's skills folder (`.agents/skills/` is read by several agents).
 
 | Agent | Add the MCP server | Skills folder (user / project) |
