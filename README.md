@@ -67,6 +67,8 @@ curl -N "https://api.volt3.io/v1/events/stream" -H "x-api-key: $VOLT_API_KEY"
 
 `GET /v1/events` returns the same events in pages, to catch up or to poll. How to reconnect without missing anything, and what to do with corrections, is in the [reference](https://www.volt3.io/developers#stream-events).
 
+Volt can also send the events to a URL of yours, so that you need no open connection: see [webhooks](https://www.volt3.io/developers#webhooks).
+
 ## Use it from an AI agent
 
 For agents with MCP support, the server and skill are optional ways to use the same public data.

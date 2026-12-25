@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 
+- New: webhooks. Volt sends market events to a URL of yours. Free, five per wallet. Add one on your wallet page on [Volt](https://www.volt3.io). How to receive them is in the [reference](https://www.volt3.io/developers#webhooks).
 - In 1.17.0, follow the market live: `GET /v1/events/stream` sends listings, price changes, delistings and sales as server-sent events, and goes on where you left off after a disconnect. It needs an API key, and an instant key is enough. `GET /v1/events` and the MCP tool `list_events` return the same events in pages. They are recorded from 25 December 2026 on and kept for 30 days.
 - New: `typescript/volt.ts`, a client in one file with paging, retries and a type for every read except the event stream.
 - In 1.16.0, rank the busiest collections over 24 hours, 7, 30 or 90 days by volume, sales or distinct buyers: `GET /v1/collections/rankings` and the MCP tool `list_collection_rankings`. Each entry has `largest_sale_share` and `top_buyer_share`: a high value means that its figures rest on one sale or on one wallet. Some sales are not counted, and the endpoint's description lists which.
