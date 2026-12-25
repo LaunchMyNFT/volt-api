@@ -177,7 +177,7 @@ export interface Reads {
     };
     answer: CollectionList;
   };
-  /** Busiest collections over 24 hours, 7, 30 or 90 days. Solana NFT collections ranked by volume, number of sales or number of distinct buyers. Volume is market turnover, not holder activity (for that see /communities). Some sales are not counted, so a figure can be lower than the real volume: those paid in a token on Magic Eden, Tensor or OpenSea, most of Token-2022 NFTs, and some of compressed or Open Creator Protocol NFTs on Magic Eden. A high top_buyer_share means that the figures rest on one wallet, and a high largest_sale_share that they rest on one sale. The figures are calculated about every 30 minutes, and as_of says when, so the 24h ranking can differ a little from /collections, which is live. All pages of one listing show the same calculation. A marketplace that Volt has not recorded for the whole window is left out and named in marketplaces_not_counted. */
+  /** Busiest collections over 24 hours, 7, 30 or 90 days. Solana NFT collections ranked by volume, number of sales or number of distinct buyers. Volume is market turnover, not holder activity (for that see /communities). Some sales are not counted, so a figure can be lower than the real volume: those paid in a token on Magic Eden, or in one other than USDC on Tensor or OpenSea (in any token before 25 November 2026, except in the main Phygitals collection), most of Token-2022 NFTs, and some of compressed or Open Creator Protocol NFTs on Magic Eden. A high top_buyer_share means that the figures rest on one wallet, and a high largest_sale_share that they rest on one sale. The figures are calculated about every 30 minutes, and as_of says when, so the 24h ranking can differ a little from /collections, which is live. All pages of one listing show the same calculation. A marketplace that Volt has not recorded for the whole window is left out and named in marketplaces_not_counted. */
   "/collections/rankings": {
     args: {
       /** Trailing window that ends at as_of. */
@@ -794,7 +794,7 @@ export type CollectionRankingList = {
   as_of: string;
   window: "24h" | "7d" | "30d" | "90d";
   sort: "volume" | "sales" | "buyers";
-  /** The marketplaces whose sales are counted. Volt has recorded them for the whole window. Not counted: sales paid in a token on Magic Eden, Tensor and OpenSea, most sales of Token-2022 NFTs, compressed NFTs sold to Magic Eden pools, and Magic Eden sales outside its pools of NFTs made with its older royalty standard, Open Creator Protocol. */
+  /** The marketplaces whose sales are counted. Volt has recorded them for the whole window. Not counted: sales paid in a token on Magic Eden, or in one other than USDC on Tensor and OpenSea (in any token before 25 November 2026, except in the main Phygitals collection), most sales of Token-2022 NFTs, compressed NFTs sold to Magic Eden pools, and Magic Eden sales outside its pools of NFTs made with its older royalty standard, Open Creator Protocol. */
   marketplaces: Array<"magic_eden" | "tensor" | "opensea" | "orbis" | "phygitals" | "collector_crypt">;
   /** Marketplaces left out because Volt has recorded them for only a part of the window. A shorter window may include them. */
   marketplaces_not_counted: Array<{
@@ -819,7 +819,7 @@ export type CollectionRanking = {
   addresses: Array<string>;
   /** The collection's page on Volt. */
   url: string;
-  /** Market turnover: the prices of all counted sales. Of those paid in a token such as USDC, only sales on Phygitals and Collector Crypt are counted, at their SOL value at the time of the sale. */
+  /** Market turnover: the prices of all counted sales. Of those paid in a token, only sales in USDC on Phygitals, Collector Crypt, Tensor and OpenSea are counted, at their SOL value at the time of the sale. */
   volume_sol: number;
   sales: number;
   /** Distinct wallets that bought. One person can use several wallets, and a marketplace that buys with a wallet of its own counts as one. */
