@@ -8,7 +8,7 @@ license: MIT
 
 ## Public market data without a connector
 
-With HTTP access, use Volt's read-only REST API directly. No install, wallet, sign-in or API key required.
+With HTTP access, read from Volt's REST API directly. Reading needs no install, wallet, sign-in or API key.
 
 - [Trading guides](https://www.volt3.io/guides) explain listing comparisons, buyer costs, seller proceeds and sales history with worked examples.
 - [Solana NFT market overview](https://www.volt3.io/stats) shows 24h totals and volume rankings. For [rankings in JSON](https://api.volt3.io/v1/collections?window=24h&limit=25), choose 1h, 3h, 6h or 24h. The rankings use trading volume. The sales count is a separate measure.

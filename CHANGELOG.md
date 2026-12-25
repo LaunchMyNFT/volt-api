@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 
+- In 1.18.0, buy NFTs through the API: `POST /v1/nfts/{mint}/buy` returns a transaction for your own wallet to sign, for at most the amount you name. It needs a key made with a wallet. How to use it is in the [guide](https://www.volt3.io/developers#buying). The TypeScript client has `buy`, and `details` on a `VoltError`. The MCP server stays read-only and has no new tool.
 - New: webhooks. Volt sends market events to a URL of yours. Free, five per wallet. Add one on your wallet page on [Volt](https://www.volt3.io). How to receive them is in the [reference](https://www.volt3.io/developers#webhooks).
 - In 1.17.0, follow the market live: `GET /v1/events/stream` sends listings, price changes, delistings and sales as server-sent events, and goes on where you left off after a disconnect. It needs an API key, and an instant key is enough. `GET /v1/events` and the MCP tool `list_events` return the same events in pages. They are recorded from 25 December 2026 on and kept for 30 days.
 - New: `typescript/volt.ts`, a client in one file with paging, retries and a type for every read except the event stream.

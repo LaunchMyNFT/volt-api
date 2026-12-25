@@ -3,8 +3,8 @@
   "info": {
     "title": "Volt NFT marketplace read API",
     "version": "1",
-    "summary": "Read-only Solana NFT market data: collections, floors, listings, traits, offers, sales, holder insights, community activity and wallets.",
-    "description": "Volt (https://www.volt3.io) aggregates Solana NFT listings and offers across marketplaces (Magic Eden, Tensor and others) and indexes sales on-chain.\n\nThis API serves the same data the site shows, read-only, as JSON. No account is needed; a free API key (see the docs) gives you your own limit.\n\nPrices are given in lamports (integer) and SOL (number). Times are ISO 8601 UTC. Use `next_page` for community and holder rankings and `next_cursor` for cursor-based lists.\n\nEvery answer comes from Volt's own index; nothing is fetched from the chain or other marketplaces while you wait. Fields such as `index_state` say how complete a collection's data is.\n\nData endpoints accept only the query parameters documented for them, each once: anything else is answered 400 invalid_parameter.",
+    "summary": "Solana NFT market data: collections, floors, listings, traits, offers, sales, holder insights, community activity and wallets. Buying listed NFTs with your own wallet.",
+    "description": "Volt (https://www.volt3.io) aggregates Solana NFT listings and offers across marketplaces (Magic Eden, Tensor and others) and indexes sales on-chain.\n\nThis API serves the same data the site shows, as JSON. It never holds funds or signs: `POST /nfts/{mint}/buy` returns a transaction for your own wallet to sign. No account is needed; a free API key (see the docs) gives you your own limit.\n\nPrices are given in lamports (integer) and SOL (number). Times are ISO 8601 UTC. Use `next_page` for community and holder rankings and `next_cursor` for cursor-based lists.\n\nEvery read is answered from Volt's own index; nothing is fetched from the chain or other marketplaces while you wait. Fields such as `index_state` say how complete a collection's data is.\n\nData endpoints accept only the query parameters documented for them, each once: anything else is answered 400 invalid_parameter.",
     "termsOfService": "https://www.volt3.io/developers#terms",
     "contact": {
       "name": "Volt",
@@ -87,7 +87,7 @@
                 "example": {
                   "name": "Volt NFT marketplace read API",
                   "api_version": "1",
-                  "description": "Read-only Solana NFT market data from Volt (https://www.volt3.io): collections, floors, listings, traits, offers, sales, holder insights and wallets. No account needed; a free API key gives you your own limit.",
+                  "description": "Solana NFT market data from Volt (https://www.volt3.io): collections, floors, listings, traits, offers, sales, holder insights and wallets. No account needed; a free API key gives you your own limit. With a key made with a wallet, you can also buy listed NFTs.",
                   "links": {
                     "openapi": "https://api.volt3.io/v1/openapi.json",
                     "docs": "https://www.volt3.io/developers",
@@ -3400,6 +3400,130 @@
         }
       }
     },
+    "/nfts/{mint}/buy": {
+      "post": {
+        "tags": [
+          "nfts"
+        ],
+        "operationId": "preparePurchase",
+        "summary": "Buy a listed NFT: get the transaction to sign",
+        "description": "Returns an unsigned transaction that buys the NFT for at most the amount you name. Sign it with the buyer's wallet and send it to Solana yourself, at once: it is valid for about 30 seconds. Volt never signs or sends it and adds no fee. Before you get it, it is test-run with the buyer's wallet, so that wallet must hold the SOL. Needs an API key made with a wallet, which need not be the buyer. The keys of one wallet can prepare 20 purchases a minute together, and one from a Magic Eden pool every 30 seconds. Give a request 60 seconds, and call this from a server: browsers cannot. How to sign and send, and one case in which a Magic Eden listing can cost more: https://www.volt3.io/developers#buying",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "The NFT's address.",
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The transaction, and what it costs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Purchase"
+                },
+                "example": {
+                  "transaction": "<base64, 824 characters>",
+                  "transaction_version": 0,
+                  "cosigned": true,
+                  "last_valid_block_height": 463960472,
+                  "marketplace": "magic_eden",
+                  "listing_type": "pool",
+                  "price_lamports": 14600303,
+                  "marketplace_fee_lamports": 292006,
+                  "lp_fee_lamports": 730015,
+                  "royalty_lamports": 730015,
+                  "expected_total_lamports": 16352339,
+                  "highest_total_lamports": 16352339,
+                  "network_fee_lamports": 15948,
+                  "rent_lamports": 0,
+                  "left_in_escrow_lamports": 0,
+                  "wallet_needs_lamports": 16697887
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "description": "The key is missing, malformed, unknown or revoked. This endpoint always needs one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`wallet_key_required`: an instant key or a connected app cannot buy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This purchase is not possible as asked for. The code says why, and the other fields what would work.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many purchases. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`busy`: too many purchases from Magic Eden pools are waiting, or Magic Eden asked for a pause. `temporarily_unavailable`: something needed did not answer. Retry after the number of seconds in Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/keys": {
       "post": {
         "tags": [
@@ -3944,6 +4068,240 @@
           "docs_url": {
             "type": "string",
             "format": "uri"
+          }
+        }
+      },
+      "PurchaseRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "buyer",
+          "max_total_lamports"
+        ],
+        "properties": {
+          "buyer": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 44,
+            "description": "The wallet that pays, signs and receives the NFT."
+          },
+          "max_total_lamports": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The most the purchase may cost: the price and every fee and royalty. The network fee and rent come on top."
+          },
+          "accept_transaction_v1": {
+            "type": "boolean",
+            "default": false,
+            "description": "Set it if your wallet can sign version 1 transactions. The purchase of some compressed NFTs fits only into one."
+          }
+        }
+      },
+      "Purchase": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "transaction",
+          "transaction_version",
+          "cosigned",
+          "last_valid_block_height",
+          "marketplace",
+          "listing_type",
+          "price_lamports",
+          "marketplace_fee_lamports",
+          "lp_fee_lamports",
+          "royalty_lamports",
+          "expected_total_lamports",
+          "highest_total_lamports",
+          "network_fee_lamports",
+          "rent_lamports",
+          "left_in_escrow_lamports",
+          "wallet_needs_lamports"
+        ],
+        "properties": {
+          "transaction": {
+            "type": "string",
+            "description": "The transaction, in base64. The buyer's signature is missing."
+          },
+          "transaction_version": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "enum": [
+              "legacy",
+              0,
+              1
+            ],
+            "description": "The version of the transaction. 1 only if you accept it."
+          },
+          "cosigned": {
+            "type": "boolean",
+            "description": "True when Magic Eden has signed it too, which it does for its pools. Any change to such a transaction makes it invalid."
+          },
+          "last_valid_block_height": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "After this block height the transaction can no longer go through. null when it is not known."
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "magic_eden",
+              "tensor",
+              "orbis",
+              "opensea"
+            ]
+          },
+          "listing_type": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "pool"
+            ],
+            "description": "direct: a seller's listing. pool: a liquidity pool, whose price moves after each sale."
+          },
+          "price_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "The price, without fees that the buyer pays on top. null when the test run did not show it."
+          },
+          "marketplace_fee_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "The marketplace's fee, 0 when it comes out of the price. null when the test run did not show it."
+          },
+          "lp_fee_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "The pool's fee, 0 for a direct listing. null when the test run did not show it."
+          },
+          "royalty_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "The royalty, 0 when there is none or when it comes out of the price. null when the test run did not show it."
+          },
+          "expected_total_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "The price with all fees and royalties, as the test run paid it. null when the test run did not show it."
+          },
+          "highest_total_lamports": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The most this transaction can pay, never above max_total_lamports. If the price rises after you got it, the purchase still goes through up to this amount."
+          },
+          "network_fee_lamports": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Solana's fee for the transaction. It is also due when the purchase fails on the chain."
+          },
+          "rent_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "SOL that stays in new small accounts. Negative when the purchase gives some back. null when the test run did not show it."
+          },
+          "left_in_escrow_lamports": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "What the purchase puts into your Magic Eden escrow and does not use. It stays yours there."
+          },
+          "wallet_needs_lamports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "What the wallet must hold for the purchase to go through, including what it gets back at the end. null when the test run did not show it."
+          }
+        }
+      },
+      "PurchaseError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message",
+              "docs_url"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "not_listed",
+                  "price_above_maximum",
+                  "insufficient_funds",
+                  "not_buyable_here"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "description": "Human-readable explanation."
+              },
+              "docs_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "expected_total_lamports": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "With price_above_maximum and insufficient_funds: what the purchase costs now."
+              },
+              "lowest_max_total_lamports": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "With price_above_maximum: the lowest max_total_lamports that works. It can be a little above the cost, because marketplaces check their limits differently."
+              },
+              "wallet_needs_at_least_lamports": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "With insufficient_funds: the least the wallet must hold. Rent for a new account can come on top."
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "frozen",
+                  "transfer_rules",
+                  "token_priced",
+                  "needs_transaction_v1",
+                  "marketplace_unsupported",
+                  "simulation_failed"
+                ],
+                "description": "With not_buyable_here. `frozen`: the NFT is locked. transfer_rules: its collection does not allow this sale. token_priced: it is listed for another token than SOL. needs_transaction_v1: send accept_transaction_v1 if your wallet can sign those. marketplace_unsupported: Volt cannot prepare this kind of purchase. simulation_failed: the test run failed."
+              },
+              "volt_url": {
+                "type": "string",
+                "format": "uri",
+                "description": "With not_buyable_here: the NFT's page on Volt."
+              }
+            }
           }
         }
       },
@@ -8511,6 +8869,12 @@
                   "community_unavailable",
                   "rankings_unavailable",
                   "index_unavailable",
+                  "wallet_key_required",
+                  "not_listed",
+                  "price_above_maximum",
+                  "insufficient_funds",
+                  "not_buyable_here",
+                  "busy",
                   "cursor_expired",
                   "log_reset"
                 ],

@@ -1,6 +1,6 @@
 # Volt API
 
-Read-only Solana NFT market data from [Volt](https://www.volt3.io), as a JSON REST API and as an MCP server for AI agents: collections, floors (all-in prices), listings, offers, traits, sales, price history, single NFTs and wallets. No account needed; a free API key gives you your own limit.
+Solana NFT market data from [Volt](https://www.volt3.io), as a JSON REST API and as an MCP server for AI agents: collections, floors (all-in prices), listings, offers, traits, sales, price history, single NFTs and wallets. No account needed; a free API key gives you your own limit. With a key made with a wallet, you can also buy listed NFTs.
 
 | | |
 |---|---|
@@ -68,6 +68,18 @@ curl -N "https://api.volt3.io/v1/events/stream" -H "x-api-key: $VOLT_API_KEY"
 `GET /v1/events` returns the same events in pages, to catch up or to poll. How to reconnect without missing anything, and what to do with corrections, is in the [reference](https://www.volt3.io/developers#stream-events).
 
 Volt can also send the events to a URL of yours, so that you need no open connection: see [webhooks](https://www.volt3.io/developers#webhooks).
+
+## Buy an NFT
+
+`POST /v1/nfts/{mint}/buy` returns a transaction that buys a listed NFT for at most the amount you name. You sign it with your own wallet and send it to Solana yourself. Volt never signs or sends anything, and adds no fee. It needs an API key made with a wallet:
+
+```sh
+curl -X POST "https://api.volt3.io/v1/nfts/<mint>/buy" \
+  -H "x-api-key: $VOLT_API_KEY" -H "content-type: application/json" \
+  -d '{"buyer": "<your wallet>", "max_total_lamports": 1500000000}'
+```
+
+What the maximum covers, a script that signs and sends, limits and errors are in the [guide](https://www.volt3.io/developers#buying).
 
 ## Use it from an AI agent
 

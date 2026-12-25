@@ -1,4 +1,4 @@
-// Client for Volt's read-only Solana NFT API, version 1.17.0. Copy this file into your project.
+// Client for Volt's Solana NFT API, version 1.18.0. Copy this file into your project.
 // Docs: https://www.volt3.io/developers#typescript  Source: https://github.com/LaunchMyNFT/volt-api (MIT)
 // No dependencies. Needs fetch and AbortSignal.any: Node 20.3, current browsers, Cloudflare Workers.
 // Generated from the OpenAPI document: do not edit, take the current file instead.
@@ -33,6 +33,8 @@ type Rest<P extends Path, Call> = [keyof Args<P>] extends [never] ? [args?: Reco
 
 /** `timeout`: no answer in time. `no_answer`: none at all, or none the API itself gave. New codes may be added. */
 export type VoltErrorCode = ApiError["error"]["code"] | "timeout" | "no_answer" | (string & {});
+/** What a refused `buy` says besides: the cost now, the lowest maximum that works, the SOL needed, the reason. */
+export type VoltErrorDetails = Partial<Omit<PurchaseError["error"], "code" | "message" | "docs_url">>;
 
 export class VoltError extends Error {
   override readonly name = "VoltError";
@@ -41,12 +43,14 @@ export class VoltError extends Error {
   readonly code: VoltErrorCode;
   /** Seconds to wait before trying again, when the API said so. */
   readonly retryAfter: number | null;
-  constructor(status: number, code: VoltErrorCode, message: string, retryAfter: number | null = null, cause?: unknown) {
+  readonly details: VoltErrorDetails;
+  constructor(status: number, code: VoltErrorCode, message: string, retryAfter: number | null = null, cause?: unknown, details: VoltErrorDetails = {}) {
     super(message);
     Object.defineProperty(this, "cause", { value: cause }); // its option needs ES2022
     this.status = status;
     this.code = code;
     this.retryAfter = retryAfter;
+    this.details = details;
   }
 }
 
@@ -59,11 +63,11 @@ function sleep(ms: number, signal?: AbortSignal) {
   });
 }
 
-/** Volt's read API. No request is made until you ask for something. */
+/** Volt's API. No request is made until you ask for something. */
 export function volt({ key, baseUrl = "https://api.volt3.io/v1", timeoutMs = 15_000, retries = 2, maxRetryAfter = 60 }: VoltOptions = {}) {
-  async function once<T>(url: string, init: RequestInit, signal?: AbortSignal): Promise<T> {
+  async function once<T>(url: string, init: RequestInit, signal?: AbortSignal, limitMs = timeoutMs): Promise<T> {
     signal?.throwIfAborted();
-    const limit = AbortSignal.timeout(timeoutMs);
+    const limit = AbortSignal.timeout(limitMs);
     let status = 0;
     try {
       // A redirect, if followed, takes the key along. Workers refuse "error".
@@ -74,12 +78,14 @@ export function volt({ key, baseUrl = "https://api.volt3.io/v1", timeoutMs = 15_
       const text = await response.text();
       let error: Partial<ApiError["error"]> | undefined;
       try { error = (JSON.parse(text) as ApiError | null)?.error; } catch { /* not from the API itself */ }
-      throw new VoltError(status, error?.code ?? "no_answer", error?.message ?? `HTTP ${status}`, wait && /^\d+$/.test(wait) ? Number(wait) : null);
+      if (typeof error !== "object") error = undefined; // a proxy's own JSON
+      const { code, message, docs_url, ...details } = error ?? {};
+      throw new VoltError(status, code ?? "no_answer", message ?? `HTTP ${status}`, wait && /^\d+$/.test(wait) ? Number(wait) : null, undefined, details);
     } catch (error) {
       if (error instanceof VoltError) throw error;
       signal?.throwIfAborted();
       throw limit.aborted
-        ? new VoltError(status, "timeout", `No answer within ${timeoutMs} ms`, null, error)
+        ? new VoltError(status, "timeout", `No answer within ${limitMs} ms`, null, error)
         : new VoltError(status, "no_answer", "No usable answer", null, error);
     }
   }
@@ -151,7 +157,17 @@ export function volt({ key, baseUrl = "https://api.volt3.io/v1", timeoutMs = 15_
     return once<InstantKey>(`${baseUrl}/keys`, { method: "POST" }, signal);
   }
 
-  return { get, pages, all, createKey };
+  /**
+   * The unsigned transaction that buys this NFT for at most `max_total_lamports`. Sign and send it yourself, at once: it is
+   * valid for about 30 seconds. Needs a `key` made with a wallet, and a server: browsers cannot call it. Has 60 seconds
+   * to answer, or `timeoutMs` if that is more. Never tried again by itself.
+   */
+  function buy(mint: string, order: PurchaseRequest, { signal }: VoltCall = {}): Promise<Purchase> {
+    const headers = { "content-type": "application/json", ...(key ? { "x-api-key": key } : {}) };
+    return once<Purchase>(`${baseUrl}/nfts/${encodeURIComponent(mint)}/buy`, { method: "POST", headers, body: JSON.stringify(order) }, signal, Math.max(timeoutMs, 60_000));
+  }
+
+  return { get, pages, all, createKey, buy };
 }
 
 /** Every read: what it takes and what it answers. */
@@ -513,6 +529,68 @@ export type InstantKey = {
     requests_per_minute_per_issuing_address: number;
   };
   docs_url: string;
+};
+
+export type PurchaseRequest = {
+  /** The wallet that pays, signs and receives the NFT. */
+  buyer: string;
+  /** The most the purchase may cost: the price and every fee and royalty. The network fee and rent come on top. */
+  max_total_lamports: number;
+  /** Set it if your wallet can sign version 1 transactions. The purchase of some compressed NFTs fits only into one. */
+  accept_transaction_v1?: boolean;
+};
+
+export type Purchase = {
+  /** The transaction, in base64. The buyer's signature is missing. */
+  transaction: string;
+  /** The version of the transaction. 1 only if you accept it. */
+  transaction_version: "legacy" | 0 | 1;
+  /** True when Magic Eden has signed it too, which it does for its pools. Any change to such a transaction makes it invalid. */
+  cosigned: boolean;
+  /** After this block height the transaction can no longer go through. null when it is not known. */
+  last_valid_block_height: number | null;
+  marketplace: "magic_eden" | "tensor" | "orbis" | "opensea";
+  /** direct: a seller's listing. pool: a liquidity pool, whose price moves after each sale. */
+  listing_type: "direct" | "pool";
+  /** The price, without fees that the buyer pays on top. null when the test run did not show it. */
+  price_lamports: number | null;
+  /** The marketplace's fee, 0 when it comes out of the price. null when the test run did not show it. */
+  marketplace_fee_lamports: number | null;
+  /** The pool's fee, 0 for a direct listing. null when the test run did not show it. */
+  lp_fee_lamports: number | null;
+  /** The royalty, 0 when there is none or when it comes out of the price. null when the test run did not show it. */
+  royalty_lamports: number | null;
+  /** The price with all fees and royalties, as the test run paid it. null when the test run did not show it. */
+  expected_total_lamports: number | null;
+  /** The most this transaction can pay, never above max_total_lamports. If the price rises after you got it, the purchase still goes through up to this amount. */
+  highest_total_lamports: number;
+  /** Solana's fee for the transaction. It is also due when the purchase fails on the chain. */
+  network_fee_lamports: number;
+  /** SOL that stays in new small accounts. Negative when the purchase gives some back. null when the test run did not show it. */
+  rent_lamports: number | null;
+  /** What the purchase puts into your Magic Eden escrow and does not use. It stays yours there. */
+  left_in_escrow_lamports: number;
+  /** What the wallet must hold for the purchase to go through, including what it gets back at the end. null when the test run did not show it. */
+  wallet_needs_lamports: number | null;
+};
+
+export type PurchaseError = {
+  error: {
+    code: "not_listed" | "price_above_maximum" | "insufficient_funds" | "not_buyable_here";
+    /** Human-readable explanation. */
+    message: string;
+    docs_url: string;
+    /** With price_above_maximum and insufficient_funds: what the purchase costs now. */
+    expected_total_lamports?: number;
+    /** With price_above_maximum: the lowest max_total_lamports that works. It can be a little above the cost, because marketplaces check their limits differently. */
+    lowest_max_total_lamports?: number;
+    /** With insufficient_funds: the least the wallet must hold. Rent for a new account can come on top. */
+    wallet_needs_at_least_lamports?: number;
+    /** With not_buyable_here. `frozen`: the NFT is locked. transfer_rules: its collection does not allow this sale. token_priced: it is listed for another token than SOL. needs_transaction_v1: send accept_transaction_v1 if your wallet can sign those. marketplace_unsupported: Volt cannot prepare this kind of purchase. simulation_failed: the test run failed. */
+    reason?: "frozen" | "transfer_rules" | "token_priced" | "needs_transaction_v1" | "marketplace_unsupported" | "simulation_failed";
+    /** With not_buyable_here: the NFT's page on Volt. */
+    volt_url?: string;
+  };
 };
 
 export type Collection = {
@@ -1562,7 +1640,7 @@ export type CollectionList = {
 export type ApiError = {
   error: {
     /** Stable machine-readable code. New codes may be added; treat unknown ones like the HTTP status. */
-    code: "invalid_parameter" | "invalid_api_key" | "not_found" | "method_not_allowed" | "rate_limited" | "internal_error" | "temporarily_unavailable" | "traits_refreshing" | "traits_unavailable" | "ranks_unavailable" | "holders_unavailable" | "holders_not_covered" | "no_verified_launch" | "launch_unavailable" | "community_unavailable" | "rankings_unavailable" | "index_unavailable" | "cursor_expired" | "log_reset";
+    code: "invalid_parameter" | "invalid_api_key" | "not_found" | "method_not_allowed" | "rate_limited" | "internal_error" | "temporarily_unavailable" | "traits_refreshing" | "traits_unavailable" | "ranks_unavailable" | "holders_unavailable" | "holders_not_covered" | "no_verified_launch" | "launch_unavailable" | "community_unavailable" | "rankings_unavailable" | "index_unavailable" | "wallet_key_required" | "not_listed" | "price_above_maximum" | "insufficient_funds" | "not_buyable_here" | "busy" | "cursor_expired" | "log_reset";
     /** Human-readable explanation. */
     message: string;
     docs_url: string;
