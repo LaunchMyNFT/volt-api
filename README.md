@@ -55,6 +55,8 @@ for c in r.json()["data"]:
 
 More in [`examples/`](examples).
 
+**TypeScript:** copy [`typescript/volt.ts`](typescript/volt.ts) into your project. It is one file without dependencies, with a type for every read, paging and retries. [How to use it](https://www.volt3.io/developers#typescript).
+
 ## Use it from an AI agent
 
 For agents with MCP support, the server and skill are optional ways to use the same public data.
@@ -93,6 +95,8 @@ Revoke it with `curl -X DELETE https://api.volt3.io/v1/keys -H "x-api-key: $VOLT
 A wallet key does not expire. Create one on your wallet page on [Volt](https://www.volt3.io) (API keys tab).
 
 Send either key as `x-api-key: volt_...` or `Authorization: Bearer volt_...`. A batch lookup counts as 1 request per started 10 ids. Over a limit you get `429` with `Retry-After`.
+
+Keep keys on your server. Anyone who opens a web page can read a key in it and use up its limit. A page can call the API without one: each visitor then has the anonymous limit of their own IP address.
 
 ## Conventions
 

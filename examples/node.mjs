@@ -2,10 +2,18 @@
 const BASE = "https://api.volt3.io/v1";
 const headers = process.env.VOLT_API_KEY ? { "x-api-key": process.env.VOLT_API_KEY } : {};
 const get = async (path) => {
-  const res = await fetch(`${BASE}${path}`, { headers });
-  const body = await res.json();
-  if (!res.ok) throw new Error(`${res.status} ${body.error?.code}: ${body.error?.message}`);
-  return body;
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${BASE}${path}`, { headers, signal: AbortSignal.timeout(15_000) });
+    // 503 with Retry-After: the data is back in a moment. Wait that many seconds, twice at most.
+    const wait = Number(res.headers.get("retry-after"));
+    if (res.status === 503 && wait > 0 && wait <= 60 && attempt < 2) {
+      await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+      continue;
+    }
+    const body = await res.json();
+    if (!res.ok) throw new Error(`${res.status} ${body.error?.code}: ${body.error?.message}`);
+    return body;
+  }
 };
 
 const { data: [collection] } = await get("/collections/search?q=mad%20lads");
