@@ -2881,6 +2881,90 @@
         }
       }
     },
+    "/wallets/{address}/trades": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "operationId": "listWalletTrades",
+        "summary": "A wallet's completed trades",
+        "description": "NFTs this wallet bought in one recorded sale and sold in a later one: one row per purchase and the resale that followed it, newest resale first. Each purchase is used once, and buying the NFT again starts a new trade. Volt's sales archive does not track transfers. The NFT may have left this wallet and come back between the two sales. Settlement amounts leave out network fees, account rent, rewards and any other activity of the wallet. Only a sale directly after a purchase of the same NFT counts. Several sales of an NFT in the same second have no known order and are left out, unless they are exactly a purchase and a resale to someone else inside one transaction. Coverage says how many of the wallet's NFTs are not in a trade, and why. The counts stay the same on every page.",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "A Solana wallet address.",
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44
+            }
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "description": "Only trades resold in this period, ending now. The purchase can be older. all covers the whole sales archive.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "7d",
+                "30d",
+                "90d",
+                "all"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (same parameters only).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Completed trades, newest resale first. complete is false when coverage.history_truncated is true.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTradeList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
     "/wallets/{address}/listings": {
       "get": {
         "tags": [
@@ -7130,6 +7214,373 @@
           },
           "complete": {
             "type": "boolean"
+          }
+        }
+      },
+      "TradeAmount": {
+        "description": "An amount in the trade's currency, or null when the archive has no exact figure. Never estimated or converted.",
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "amount",
+              "ui_amount"
+            ],
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^-?[0-9]+$",
+                "description": "Exact base units (lamports for SOL)."
+              },
+              "ui_amount": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The same amount in whole units, rounded to a JSON number. Null when the token's decimals are unknown."
+              }
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "TradePurchase": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "signature",
+          "instruction_index",
+          "block_time",
+          "marketplace",
+          "sale_type",
+          "price",
+          "wallet_paid"
+        ],
+        "properties": {
+          "signature": {
+            "type": "string",
+            "description": "The Solana transaction signature."
+          },
+          "instruction_index": {
+            "type": "integer",
+            "description": "Which sale within the transaction."
+          },
+          "block_time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "magic_eden",
+              "tensor",
+              "opensea",
+              "orbis",
+              "phygitals",
+              "collector_crypt",
+              "other"
+            ]
+          },
+          "sale_type": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "pool"
+            ]
+          },
+          "price": {
+            "$ref": "#/components/schemas/TradeAmount",
+            "description": "The recorded sale price."
+          },
+          "wallet_paid": {
+            "$ref": "#/components/schemas/TradeAmount",
+            "description": "What the wallet paid, including the buyer's fees and royalties. Null without payment evidence. For sales priced in a token it is known only when they are Collector Crypt's."
+          }
+        }
+      },
+      "TradeResale": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "signature",
+          "instruction_index",
+          "block_time",
+          "marketplace",
+          "sale_type",
+          "price",
+          "wallet_received"
+        ],
+        "properties": {
+          "signature": {
+            "type": "string",
+            "description": "The Solana transaction signature."
+          },
+          "instruction_index": {
+            "type": "integer",
+            "description": "Which sale within the transaction."
+          },
+          "block_time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "magic_eden",
+              "tensor",
+              "opensea",
+              "orbis",
+              "phygitals",
+              "collector_crypt",
+              "other"
+            ]
+          },
+          "sale_type": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "pool"
+            ]
+          },
+          "price": {
+            "$ref": "#/components/schemas/TradeAmount",
+            "description": "The recorded sale price."
+          },
+          "wallet_received": {
+            "$ref": "#/components/schemas/TradeAmount",
+            "description": "What the wallet received, after the seller's fees and royalties. Null without payment evidence. For sales priced in a token it is known only when they are Collector Crypt's."
+          }
+        }
+      },
+      "TradeReasonCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "incomparable_prices",
+          "ambiguous_order",
+          "no_recorded_purchase",
+          "no_recorded_resale",
+          "self_sale"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "incomparable_prices": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "A purchase and its resale in different currencies, or with a price missing."
+          },
+          "ambiguous_order": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The order of sales is unknown: several in one second, or next to such a group."
+          },
+          "no_recorded_purchase": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Sold without a recorded purchase before it, for example after a mint, a transfer in, or a purchase before history_from."
+          },
+          "no_recorded_resale": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Bought without a recorded resale after it. The wallet may still hold the NFT."
+          },
+          "self_sale": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The wallet was both buyer and seller."
+          }
+        }
+      },
+      "WalletTrade": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mint",
+          "collection",
+          "url",
+          "currency",
+          "purchase",
+          "resale",
+          "seconds_between_sales",
+          "gross_price_difference",
+          "settlement_difference"
+        ],
+        "properties": {
+          "mint": {
+            "type": "string"
+          },
+          "collection": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The NFT's page on Volt."
+          },
+          "currency": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mint",
+              "symbol",
+              "decimals"
+            ],
+            "properties": {
+              "mint": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The token's mint, or null for SOL."
+              },
+              "symbol": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "decimals": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "description": "The currency of both sales. Two sales in different currencies are never paired."
+          },
+          "purchase": {
+            "$ref": "#/components/schemas/TradePurchase"
+          },
+          "resale": {
+            "$ref": "#/components/schemas/TradeResale"
+          },
+          "seconds_between_sales": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Time between the two recorded sales. The wallet may not have held the NFT throughout."
+          },
+          "gross_price_difference": {
+            "$ref": "#/components/schemas/TradeAmount",
+            "description": "Resale price minus purchase price, before fees and royalties."
+          },
+          "settlement_difference": {
+            "$ref": "#/components/schemas/TradeAmount",
+            "description": "wallet_received minus wallet_paid. Null unless both are known. Fees and royalties are already inside both amounts. Network fees, rewards and other wallet activity are not."
+          }
+        }
+      },
+      "WalletTradeList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "coverage",
+          "limitations",
+          "next_cursor",
+          "complete"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletTrade"
+            }
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to",
+              "history_from",
+              "history_truncated",
+              "trades",
+              "nfts",
+              "nfts_with_trades",
+              "nfts_without_trades",
+              "skipped_sales"
+            ],
+            "description": "What was examined. Set by the first page and repeated on the next ones. NFTs without a recorded sale by this wallet are not counted anywhere.",
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Start of the period. Trades resold from here on are included."
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time",
+                "description": "End of the period: when the first page was read. It can be up to a minute old."
+              },
+              "history_from": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The oldest sales examined. Earlier purchases are unknown: normally this is where the archive starts."
+              },
+              "history_truncated": {
+                "type": "boolean",
+                "description": "True when the wallet has more than 50,000 recorded sales and only the latest were examined."
+              },
+              "trades": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Trades in the period, on all pages."
+              },
+              "nfts": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Distinct NFTs this wallet bought or sold in the period: nfts_with_trades plus nfts_without_trades.total."
+              },
+              "nfts_with_trades": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "nfts_without_trades": {
+                "$ref": "#/components/schemas/TradeReasonCounts",
+                "description": "Distinct NFTs without a trade. One with several reasons counts once, under the first in this order: incomparable_prices, ambiguous_order, no_recorded_purchase, no_recorded_resale, self_sale."
+              },
+              "skipped_sales": {
+                "$ref": "#/components/schemas/TradeReasonCounts",
+                "description": "Sales in the period that are in no trade, on NFTs that do have one."
+              }
+            }
+          },
+          "limitations": {
+            "type": "string",
+            "description": "What the figures cannot show."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False when the wallet's history was cut (coverage.history_truncated) or more trades exist than this answer can deliver."
           }
         }
       },

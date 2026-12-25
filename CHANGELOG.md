@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25
+
+- In 1.15.0, see what a wallet bought and later sold: `GET /v1/wallets/{address}/trades` and the MCP tool `get_wallet_trades`. Each row has both sales, what the wallet paid and received where known, and the difference. Transfers are not tracked, and an unknown amount is null.
+- `openapi.json` synced with the live document.
+
 ## 2026-12-24
 
 - In 1.14.0, see a collection's LaunchMyNFT launches: `GET /v1/collections/{id}/launch` and the MCP tool `get_collection_launches`. Each verified launch has its limit and minted count.

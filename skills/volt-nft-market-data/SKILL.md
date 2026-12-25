@@ -56,6 +56,7 @@ Most tools take a collection `id`. Use `search_collections` with a name fragment
 | Several collections or NFTs at once | `get_collections` takes up to 50 `ids`, `get_nfts` up to 20 `mints`. Check each item's `error`. When `complete` is false, ask again for the items marked `temporarily_unavailable`. |
 | One NFT by its mint address, or who holds it | `get_nft` (its `ownership`), then `get_nft_sales` for its sale history |
 | What is a wallet doing? | `get_wallet_sales`, `get_wallet_listings`, `get_wallet_offers` |
+| What did a wallet buy and later resell? | `get_wallet_trades` (`window` 7d, 30d, 90d or all). Null amounts are unknown. Transfers are not tracked, so do not call the differences profit or loss. |
 | Which NFTs does a wallet hold? Does it hold one of these collections? | `get_wallet_nfts` takes on-chain collection addresses in `collections`. |
 | Hottest collections right now | `list_top_collections` (`window` 1h, 3h, 6h or 24h) |
 | Is the data current? | `get_status` |
