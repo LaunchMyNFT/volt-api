@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 
+- In 1.16.0, rank the busiest collections over 24 hours, 7, 30 or 90 days by volume, sales or distinct buyers: `GET /v1/collections/rankings` and the MCP tool `list_collection_rankings`. Each entry has `largest_sale_share` and `top_buyer_share`: a high value means that its figures rest on one sale or on one wallet. Some sales are not counted, and the endpoint's description lists which.
 - In 1.15.0, see what a wallet bought and later sold: `GET /v1/wallets/{address}/trades` and the MCP tool `get_wallet_trades`. Each row has both sales, what the wallet paid and received where known, and the difference. Transfers are not tracked, and an unknown amount is null.
 - `openapi.json` synced with the live document.
 

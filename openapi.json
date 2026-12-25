@@ -303,6 +303,163 @@
         }
       }
     },
+    "/collections/rankings": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "operationId": "listCollectionRankings",
+        "summary": "Busiest collections over 24 hours, 7, 30 or 90 days",
+        "description": "Solana NFT collections ranked by volume, number of sales or number of distinct buyers. Volume is market turnover, not holder activity (for that see /communities). Some sales are not counted, so a figure can be lower than the real volume: those paid in a token on Magic Eden, Tensor or OpenSea, most of Token-2022 NFTs, and some of compressed or Open Creator Protocol NFTs on Magic Eden. A high top_buyer_share means that the figures rest on one wallet, and a high largest_sale_share that they rest on one sale. The figures are calculated about every 30 minutes, and as_of says when, so the 24h ranking can differ a little from /collections, which is live. All pages of one listing show the same calculation. A marketplace that Volt has not recorded for the whole window is left out and named in marketplaces_not_counted.",
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "description": "Trailing window that ends at as_of.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "90d"
+              ],
+              "default": "24h"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "What to rank by, highest first. Ties go by volume, then sales, then buyers, then a fixed order.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "volume",
+                "sales",
+                "buyers"
+              ],
+              "default": "volume"
+            }
+          },
+          {
+            "name": "include_rwa",
+            "in": "query",
+            "required": false,
+            "description": "Include real-world-asset collections (e.g. tokenised cards), excluded by default.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor from the previous page (only valid with the same window, sort and include_rwa, for two hours after as_of).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the ranking.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionRankingList"
+                },
+                "example": {
+                  "as_of": "2026-12-25T07:19:08.000Z",
+                  "window": "7d",
+                  "sort": "volume",
+                  "marketplaces": [
+                    "magic_eden",
+                    "tensor",
+                    "opensea",
+                    "orbis",
+                    "phygitals",
+                    "collector_crypt"
+                  ],
+                  "marketplaces_not_counted": [],
+                  "total": 1179,
+                  "data": [
+                    {
+                      "rank": 1,
+                      "id": "okay-bears",
+                      "name": "Okay Bears",
+                      "image_url": "https://img.volt3.io/V8uAcAxxwCiUdww6tFb8OwY-LU1gm7CAiu3nGWxPB_g/rs:fit:96:96/maf:1/mafr:96/aHR0cHM6Ly9wcm9kLXRlbnNvci1jcmVhdG9ycy1zMy5zMy51cy1lYXN0LTEuYW1hem9uYXdzLmNvbS9pbWFnZS9mZTNiMTNjZS0zNDBkLTQ0NTUtYjNjYS02ZDNkYzFkN2JjMDE.webp",
+                      "addresses": [
+                        "3saAedkM9o5g1u5DCqsuMZuC4GRqPB4TuMkvSsSVvGQ3"
+                      ],
+                      "url": "https://www.volt3.io/c/okay-bears",
+                      "volume_sol": 1065.991769249,
+                      "sales": 169,
+                      "buyers": 60,
+                      "largest_sale_lamports": 16000000000,
+                      "largest_sale_sol": 16,
+                      "largest_sale_share": 0.015,
+                      "top_buyer_share": 0.1273
+                    },
+                    {
+                      "rank": 2,
+                      "id": "degods-6xxj",
+                      "name": "DeGods",
+                      "image_url": "https://img.volt3.io/m-ZRISSz6o_EX1mUQ0vit_BzJ2K1HGGM0fESIKS8b44/rs:fit:96:96/maf:1/mafr:96/aHR0cHM6Ly9wcm9kLXRlbnNvci1jcmVhdG9ycy1zMy5zMy51cy1lYXN0LTEuYW1hem9uYXdzLmNvbS9pbWFnZS8zNWU1OTEzMi1hZDI1LTQ1ZjgtYTZlZi0wYzk1NGNmMTdmNDQ.webp",
+                      "addresses": [
+                        "6XxjKYFbcndh2gDcsUrmZgVEsoDxXMnfsaGY6fpTJzNr"
+                      ],
+                      "url": "https://www.volt3.io/c/degods-6xxj",
+                      "volume_sol": 821.714334692,
+                      "sales": 175,
+                      "buyers": 67,
+                      "largest_sale_lamports": 12535000000,
+                      "largest_sale_sol": 12.535,
+                      "largest_sale_share": 0.0153,
+                      "top_buyer_share": 0.2124
+                    }
+                  ],
+                  "next_cursor": "eyJ2IjoxLCJyIjoiL3YxL2NvbGxlY3Rpb25zL3JhbmtpbmdzIFtbXCJpbmNsdWRlX3J3YVwiLFwiZmFsc2VcIl0sW1wic29ydFwiLFwidm9sdW1lXCJdLFtcIndpbmRvd1wiLFwiN2RcIl1dIiwicCI6eyJhdCI6MTc5ODE4MzE0OCwiaSI6MywicmFuayI6M319.qdZwHK3H7I-q10GJbNbxX_"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "description": "rankings_unavailable: there is no calculation from the last two hours. temporarily_unavailable: the data store did not answer in time. Retry after Retry-After seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/collections/{id}": {
       "get": {
         "tags": [
@@ -4813,6 +4970,193 @@
           }
         }
       },
+      "CollectionRankingList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as_of",
+          "window",
+          "sort",
+          "marketplaces",
+          "marketplaces_not_counted",
+          "total",
+          "data",
+          "next_cursor"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the figures were calculated, about every 30 minutes. Sales after it are not in them. The same on every page of one listing."
+          },
+          "window": {
+            "type": "string",
+            "enum": [
+              "24h",
+              "7d",
+              "30d",
+              "90d"
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "volume",
+              "sales",
+              "buyers"
+            ]
+          },
+          "marketplaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "magic_eden",
+                "tensor",
+                "opensea",
+                "orbis",
+                "phygitals",
+                "collector_crypt"
+              ]
+            },
+            "description": "The marketplaces whose sales are counted. Volt has recorded them for the whole window. Not counted: sales paid in a token on Magic Eden, Tensor and OpenSea, most sales of Token-2022 NFTs, compressed NFTs sold to Magic Eden pools, and Magic Eden sales outside its pools of NFTs made with its older royalty standard, Open Creator Protocol."
+          },
+          "marketplaces_not_counted": {
+            "type": "array",
+            "description": "Marketplaces left out because Volt has recorded them for only a part of the window. A shorter window may include them.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "marketplace",
+                "recorded_since"
+              ],
+              "properties": {
+                "marketplace": {
+                  "type": "string",
+                  "enum": [
+                    "magic_eden",
+                    "tensor",
+                    "opensea",
+                    "orbis",
+                    "phygitals",
+                    "collector_crypt"
+                  ]
+                },
+                "recorded_since": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "First UTC day from which Volt has recorded this marketplace in full."
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Collections in this ranking, across all pages."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionRanking"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass as cursor for the next page; null on the last page. Works for two hours after as_of."
+          }
+        }
+      },
+      "CollectionRanking": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rank",
+          "id",
+          "name",
+          "image_url",
+          "addresses",
+          "url",
+          "volume_sol",
+          "sales",
+          "buyers",
+          "largest_sale_lamports",
+          "largest_sale_sol",
+          "largest_sale_share",
+          "top_buyer_share"
+        ],
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "id": {
+            "type": "string",
+            "description": "Volt collection id, for the other collection endpoints."
+          },
+          "name": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "On-chain collection address(es), when known."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The collection's page on Volt."
+          },
+          "volume_sol": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Market turnover: the prices of all counted sales. Of those paid in a token such as USDC, only sales on Phygitals and Collector Crypt are counted, at their SOL value at the time of the sale."
+          },
+          "sales": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "buyers": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Distinct wallets that bought. One person can use several wallets, and a marketplace that buys with a wallet of its own counts as one."
+          },
+          "largest_sale_lamports": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Price of the largest single sale."
+          },
+          "largest_sale_sol": {
+            "type": "number",
+            "minimum": 0
+          },
+          "largest_sale_share": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "The largest sale's part of the volume. A high value means that the volume rests on one sale. From 0 to 1, rounded to four decimals."
+          },
+          "top_buyer_share": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "The part of the volume bought by the one wallet that bought for most. A high value means that the figures rest on one wallet. From 0 to 1, rounded to four decimals."
+          }
+        }
+      },
       "CommunityBoard": {
         "type": "object",
         "additionalProperties": false,
@@ -7871,6 +8215,7 @@
                   "no_verified_launch",
                   "launch_unavailable",
                   "community_unavailable",
+                  "rankings_unavailable",
                   "index_unavailable"
                 ],
                 "description": "Stable machine-readable code. New codes may be added; treat unknown ones like the HTTP status."
