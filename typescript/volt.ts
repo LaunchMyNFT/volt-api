@@ -1,4 +1,4 @@
-// Client for Volt's Solana NFT API, version 1.18.0. Copy this file into your project.
+// Client for Volt's Solana NFT API, version 1.18.1. Copy this file into your project.
 // Docs: https://www.volt3.io/developers#typescript  Source: https://github.com/LaunchMyNFT/volt-api (MIT)
 // No dependencies. Needs fetch and AbortSignal.any: Node 20.3, current browsers, Cloudflare Workers.
 // Generated from the OpenAPI document: do not edit, take the current file instead.

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Volt NFT marketplace read API",
+    "title": "Volt NFT marketplace API",
     "version": "1",
     "summary": "Solana NFT market data: collections, floors, listings, traits, offers, sales, holder insights, community activity and wallets. Buying listed NFTs with your own wallet.",
     "description": "Volt (https://www.volt3.io) aggregates Solana NFT listings and offers across marketplaces (Magic Eden, Tensor and others) and indexes sales on-chain.\n\nThis API serves the same data the site shows, as JSON. It never holds funds or signs: `POST /nfts/{mint}/buy` returns a transaction for your own wallet to sign. No account is needed; a free API key (see the docs) gives you your own limit.\n\nPrices are given in lamports (integer) and SOL (number). Times are ISO 8601 UTC. Use `next_page` for community and holder rankings and `next_cursor` for cursor-based lists.\n\nEvery read is answered from Volt's own index; nothing is fetched from the chain or other marketplaces while you wait. Fields such as `index_state` say how complete a collection's data is.\n\nData endpoints accept only the query parameters documented for them, each once: anything else is answered 400 invalid_parameter.",
@@ -85,7 +85,7 @@
                   "$ref": "#/components/schemas/Index"
                 },
                 "example": {
-                  "name": "Volt NFT marketplace read API",
+                  "name": "Volt NFT marketplace API",
                   "api_version": "1",
                   "description": "Solana NFT market data from Volt (https://www.volt3.io): collections, floors, listings, traits, offers, sales, holder insights and wallets. No account needed; a free API key gives you your own limit. With a key made with a wallet, you can also buy listed NFTs.",
                   "links": {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26
+
+- In 1.18.1, the skill and the MCP server's instructions tell agents how to buy an NFT, follow the market live and receive webhooks through the REST API and the website. The MCP tools stay read-only.
+- The skill has rules for buying: only when the user asks, for an amount the user confirmed, and never with their private key.
+
 ## 2026-12-25
 
 - In 1.18.0, buy NFTs through the API: `POST /v1/nfts/{mint}/buy` returns a transaction for your own wallet to sign, for at most the amount you name. It needs a key made with a wallet. How to use it is in the [guide](https://www.volt3.io/developers#buying). The TypeScript client has `buy`, and `details` on a `VoltError`. The MCP server stays read-only and has no new tool.

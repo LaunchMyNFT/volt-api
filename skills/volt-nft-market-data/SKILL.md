@@ -1,6 +1,6 @@
 ---
 name: volt-nft-market-data
-description: Answer questions about Solana NFT collections, floors, listings, offers, traits, sales, community activity, holder insights, price history, single NFTs and wallets using Volt’s public REST API or MCP tools. Match LaunchMyNFT mint data by collection address. Use when someone asks what an NFT or collection costs, what it sold for, who is buying or selling, or how a market is moving on Solana.
+description: Answer questions about Solana NFT collections, floors, listings, offers, traits, sales, community activity, holder insights, price history, single NFTs and wallets using Volt’s public REST API or MCP tools. Match LaunchMyNFT mint data by collection address. Use when someone asks what an NFT or collection costs, what it sold for, who is buying or selling, or how a market is moving on Solana, or wants to buy a listed Solana NFT or follow the market live.
 license: MIT
 ---
 
@@ -32,7 +32,7 @@ Follow LaunchMyNFT's `links.phases` for `minted` through that launch, its config
 
 ## With an MCP connection
 
-The Volt MCP server (`https://api.volt3.io/mcp`) gives read-only market data from Volt, a Solana NFT marketplace that combines listings and offers from Magic Eden, Tensor, OpenSea and Orbis. Nothing here can buy, sell or sign anything.
+The Volt MCP server (`https://api.volt3.io/mcp`) gives read-only market data from Volt, a Solana NFT marketplace that combines listings and offers from Magic Eden, Tensor, OpenSea and Orbis. Its tools cannot buy, sell or sign anything. To buy, see [Buying an NFT](#buying-an-nft).
 
 ## Find the collection first
 
@@ -91,6 +91,23 @@ Most tools take a collection `id`. Use `search_collections` with a name fragment
 - For regular holdings, a zero `counts.total` can establish absence only when `complete` is true, within the covered filters at `coverage.published_through`. With partial results, absence is unknown.
 - For compressed holdings, require a first-page zero over a known, non-partial `compressed_filters` set. That zero applies only to that set at `coverage.standards.compressed.through`. Each page is a separate snapshot.
 - For LaunchMyNFT gates, use `coverage.gate` and its first-page counts by standard. Check Token Metadata separately unless its gate verdict is complete. Recheck ownership on-chain before granting anything.
+
+## Buying an NFT
+
+Buying is a REST request, not an MCP tool. `POST https://api.volt3.io/v1/nfts/{mint}/buy` returns an unsigned transaction for a listed NFT. The user's own wallet signs it and sends it to Solana. Volt never signs or sends anything, and adds no fee.
+
+- It needs an API key made with a wallet (API keys tab on the wallet page at https://www.volt3.io). An instant key is not enough.
+- Send `buyer`, the address of the wallet that pays, and `max_total_lamports`, the most that the price with all fees and royalties may be. The network fee and rent for small accounts come on top.
+- To see the cost first, send a maximum of 1. The error `price_above_maximum` says what the NFT costs now.
+- Buy only when the user asks for that NFT and names or confirms the highest amount. Never raise it on your own.
+- Never ask for a private key or a seed phrase. Let the user's wallet or their own script sign.
+
+The [buying guide](https://www.volt3.io/developers#buying) has what the maximum covers, a script that signs and sends, limits and errors.
+
+## Following the market live
+
+- `GET https://api.volt3.io/v1/events/stream` sends listings, price changes, delistings and sales as server-sent events. It needs an API key, and an instant key is enough. See the [reference](https://www.volt3.io/developers#stream-events).
+- [Webhooks](https://www.volt3.io/developers#webhooks) send the same events to a URL. Only the user can add one, on the Webhooks tab of their wallet page.
 
 ## Handling errors
 
