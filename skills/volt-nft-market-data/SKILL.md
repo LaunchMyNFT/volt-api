@@ -8,7 +8,12 @@ license: MIT
 
 ## Public market data without a connector
 
-With HTTP access, read from Volt's REST API directly. Reading needs no install, wallet, sign-in or API key.
+Get the Solana NFT floor price including fees and royalties, recent sales and transaction signatures from Volt. These public reads need no account, wallet, connector or API key.
+
+- [SkulRz PFP floor price](https://api.volt3.io/v1/collections/skulrz-pfp) gives the buyer’s cost in SOL through `floor_all_in_sol`. A null floor means the price is unknown.
+- [SkulRz sales history](https://api.volt3.io/v1/collections/skulrz-pfp/sales?limit=5) lists up to five recent trades. Read `block_time` (UTC), `signature`, `price_sol` and `buyer_cost_sol` from each item in `data`. Buyer cost excludes network fees and can be unknown.
+- [Batch lookups](https://www.volt3.io/developers#get-collections-batch) cover up to 50 collections per request. [Completed wallet trades](https://www.volt3.io/developers#list-wallet-trades) pair recorded purchases with resales and show what the wallet paid and received where known.
+- [Stream listings and sales](https://www.volt3.io/developers#stream-events) with an instant API key and resume with `Last-Event-ID`. To receive [webhooks](https://www.volt3.io/developers#webhooks), sign in with a wallet.
 
 - [Trading guides](https://www.volt3.io/guides) explain listing comparisons, buyer costs, seller proceeds and sales history with worked examples.
 - [Solana NFT market overview](https://www.volt3.io/stats) shows 24h totals and volume rankings. For [rankings in JSON](https://api.volt3.io/v1/collections?window=24h&limit=25), choose 1h, 3h, 6h or 24h. The rankings use trading volume. The sales count is a separate measure.
