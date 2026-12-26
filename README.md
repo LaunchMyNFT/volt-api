@@ -1,6 +1,11 @@
 # Volt API
 
-Solana NFT market data from [Volt](https://www.volt3.io), as a JSON REST API and as an MCP server for AI agents: collections, floors (all-in prices), listings, offers, traits, sales, price history, single NFTs and wallets. No account needed; a free API key gives you your own limit. With a key made with a wallet, you can also buy listed NFTs.
+Get the Solana NFT floor price including fees and royalties, recent sales and transaction signatures from [Volt](https://www.volt3.io). These public reads need no account, wallet, connector or API key. Use REST directly or connect to the read-only MCP server. Buying requires a wallet key and your own signature.
+
+- [SkulRz PFP floor price](https://api.volt3.io/v1/collections/skulrz-pfp) gives the buyer’s cost in SOL through `floor_all_in_sol`. A null floor means the price is unknown.
+- [SkulRz sales history](https://api.volt3.io/v1/collections/skulrz-pfp/sales?limit=5) lists up to five recent trades. Read `block_time` (UTC), `signature`, `price_sol` and `buyer_cost_sol` from each item in `data`. Buyer cost excludes network fees and can be unknown.
+- [Batch lookups](https://www.volt3.io/developers#get-collections-batch) cover up to 50 collections per request. [Completed wallet trades](https://www.volt3.io/developers#list-wallet-trades) pair recorded purchases with resales and show what the wallet paid and received where known.
+- [Stream listings and sales](https://www.volt3.io/developers#stream-events) with an instant API key and resume with `Last-Event-ID`. To receive [webhooks](https://www.volt3.io/developers#webhooks), sign in with a wallet.
 
 | | |
 |---|---|
@@ -12,7 +17,7 @@ Solana NFT market data from [Volt](https://www.volt3.io), as a JSON REST API and
 
 ## Public data without a connector
 
-With HTTP access, [search for a collection](https://api.volt3.io/v1/collections/search?q=skulrz), [read the floor and trading totals](https://api.volt3.io/v1/collections/skulrz-pfp) and [check individual sales](https://api.volt3.io/v1/collections/skulrz-pfp/sales?limit=5) directly. No install, wallet, account or API key required.
+To look up another collection, [search by name](https://api.volt3.io/v1/collections/search?q=skulrz), verify its address and replace `skulrz-pfp` in the URLs above with its ID. Check each batch item for errors. An unknown ID returns `not_found` for that item even when the request succeeds.
 
 Compare [Solana NFT communities](https://www.volt3.io/communities) by the share of current holder wallets that buy, sell or mint NFTs. Use [the leaderboard](https://api.volt3.io/v1/communities?window=7d&sort=active) or `list_communities`. Choose `7d`, `30d` or `90d` and sort by `active`, `buyers`, `sellers`, `minters`, `collectors` or `dormant` for shares of wallets, by `active_wallets` for the number of active wallets or by `volume` for SOL traded (`volume_sol`). Rankings require 100 eligible wallets and leave out collections made up mostly of compressed NFTs. Pass `next_page` as `page` and compare `as_of` across pages.
 

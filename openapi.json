@@ -4,7 +4,7 @@
     "title": "Volt NFT marketplace API",
     "version": "1",
     "summary": "Solana NFT market data: collections, floors, listings, traits, offers, sales, holder insights, community activity and wallets. Buying listed NFTs with your own wallet.",
-    "description": "Volt (https://www.volt3.io) aggregates Solana NFT listings and offers across marketplaces (Magic Eden, Tensor and others) and indexes sales on-chain.\n\nThis API serves the same data the site shows, as JSON. It never holds funds or signs: `POST /nfts/{mint}/buy` returns a transaction for your own wallet to sign. No account is needed; a free API key (see the docs) gives you your own limit.\n\nPrices are given in lamports (integer) and SOL (number). Times are ISO 8601 UTC. Use `next_page` for community and holder rankings and `next_cursor` for cursor-based lists.\n\nEvery read is answered from Volt's own index; nothing is fetched from the chain or other marketplaces while you wait. Fields such as `index_state` say how complete a collection's data is.\n\nData endpoints accept only the query parameters documented for them, each once: anything else is answered 400 invalid_parameter.",
+    "description": "Volt (https://www.volt3.io) aggregates Solana NFT listings and offers across marketplaces (Magic Eden, Tensor and others) and indexes sales on-chain.\n\nGet floor prices including fees and royalties, recent sales and transaction signatures without an account or API key. The live event stream requires a key. Buying requires a wallet key and a transaction signed by your own wallet.\n\nPrices are given in lamports (integer) and SOL (number). Times are ISO 8601 UTC. Use `next_page` for community and holder rankings and `next_cursor` for cursor-based lists.\n\nEvery read is answered from Volt's own index; nothing is fetched from the chain or other marketplaces while you wait. Fields such as `index_state` say how complete a collection's data is.\n\nData endpoints accept only the query parameters documented for them, each once: anything else is answered 400 invalid_parameter.",
     "termsOfService": "https://www.volt3.io/developers#terms",
     "contact": {
       "name": "Volt",
@@ -87,7 +87,7 @@
                 "example": {
                   "name": "Volt NFT marketplace API",
                   "api_version": "1",
-                  "description": "Solana NFT market data from Volt (https://www.volt3.io): collections, floors, listings, traits, offers, sales, holder insights and wallets. No account needed; a free API key gives you your own limit. With a key made with a wallet, you can also buy listed NFTs.",
+                  "description": "Free Solana NFT market data from Volt (https://www.volt3.io). Try GET /v1/collections/skulrz-pfp for the floor including fees and royalties and GET /v1/collections/skulrz-pfp/sales?limit=5 for recent sales with transaction signatures. Neither needs an API key. See the docs for batch lookups, completed wallet trades, live events and buying with your own wallet.",
                   "links": {
                     "openapi": "https://api.volt3.io/v1/openapi.json",
                     "docs": "https://www.volt3.io/developers",
@@ -2332,14 +2332,14 @@
         ],
         "operationId": "getCollectionsBatch",
         "summary": "Up to 50 collections in one request",
-        "description": "Several collections by Volt id or on-chain address, each exactly as /collections/{id} answers it. Items come in the order asked for, duplicates included. An id that is unknown, malformed or temporarily unavailable has an error in its own item and never fails the others; complete is false when any item could not be read, so ask again for those. Counts against the rate limit as 1 request per 10 ids or part of 10, duplicates included.",
+        "description": "Several collections by Volt id or on-chain address, each exactly as /collections/{id} answers it. Items come in the order asked for, duplicates included. Check each item for an error even when complete is true. For example, an unknown id returns not_found alongside the other results. If complete is false, retry only items with temporarily_unavailable or internal_error. Counts against the rate limit as 1 request per 10 ids or part of 10, duplicates included.",
         "parameters": [
           {
             "name": "ids",
             "in": "query",
             "required": true,
             "description": "1 to 50 Volt collection ids or on-chain collection addresses, comma-separated.",
-            "example": "mad-lads-j1s9,So11111111111111111111111111111111111111112",
+            "example": "mad-lads-j1s9,skulrz-pfp",
             "schema": {
               "type": "string",
               "minLength": 1,
@@ -2367,46 +2367,81 @@
                           "J1S9H3QjnRtBbbuD4HjPV6RpRhwuk4zKbxsnCHuTgh9w"
                         ],
                         "url": "https://www.volt3.io/c/mad-lads-j1s9",
-                        "floor_all_in_lamports": 9547167600,
-                        "floor_all_in_sol": 9.5471676,
-                        "top_bid_lamports": 9211000000,
-                        "top_bid_sol": 9.211,
-                        "listed_count": 258,
-                        "change_24h": -0.5589,
+                        "floor_all_in_lamports": 9376291800,
+                        "floor_all_in_sol": 9.3762918,
+                        "top_bid_lamports": 8857000000,
+                        "top_bid_sol": 8.857,
+                        "listed_count": 232,
+                        "change_24h": -0.4412,
                         "volume_sol": {
                           "1h": 0,
                           "3h": 0,
                           "6h": 0,
-                          "24h": 65.93822,
-                          "7d": 664.327391356,
-                          "30d": 2709.056512842,
-                          "90d": 11234.288833593,
-                          "all": 18135.991820592
+                          "24h": 25.9701,
+                          "7d": 491.13528,
+                          "30d": 2360.240691427,
+                          "90d": 8674.6567679,
+                          "all": 19572.501022281
                         },
                         "sales": {
                           "1h": 0,
                           "3h": 0,
                           "6h": 0,
-                          "24h": 6,
-                          "7d": 69,
-                          "30d": 306,
-                          "90d": 1185,
-                          "all": 1979
+                          "24h": 3,
+                          "7d": 52,
+                          "30d": 241,
+                          "90d": 898,
+                          "all": 2130
                         },
                         "book_state": "live",
                         "index_state": "ready",
                         "supply": null,
-                        "updated_at": "2026-12-06T21:54:00.000Z"
+                        "updated_at": "2026-12-26T10:58:00.000Z"
                       },
                       "error": null
                     },
                     {
-                      "id": "So11111111111111111111111111111111111111112",
-                      "collection": null,
-                      "error": {
-                        "code": "not_found",
-                        "message": "no collection \"So11111111111111111111111111111111111111112\"; find ids with /v1/collections/search"
-                      }
+                      "id": "skulrz-pfp",
+                      "collection": {
+                        "id": "skulrz-pfp",
+                        "name": "SkulRz PFP",
+                        "image_url": "https://img.volt3.io/S-QeIkIcyoI7Tg0RSBsKxAjGZkT_CN2fco0GGXKSFwk/rs:fit:96:96/maf:1/mafr:96/aHR0cHM6Ly93ZS1hc3NldHMucGluaXQuaW8vOG1nYUhhVm9qUmZCZ0M0SGdyUW5NcWR2QVFLTHlxc3dvdWt2a0o5RHQ4MlUvZGU3ZjZlNDgtM2FiOS00MDNjLTkzNTQtNWMxOTcyYmI1OGI0LzA.webp",
+                        "addresses": [
+                          "J2zeQsTp2K7H94cgz7anXgpP85tn2tAeC9dQMRZccDWr"
+                        ],
+                        "url": "https://www.volt3.io/c/skulrz-pfp",
+                        "floor_all_in_lamports": 234340350,
+                        "floor_all_in_sol": 0.23434035,
+                        "top_bid_lamports": 186811455,
+                        "top_bid_sol": 0.186811455,
+                        "listed_count": 187,
+                        "change_24h": 0.5558,
+                        "volume_sol": {
+                          "1h": 0,
+                          "3h": 0,
+                          "6h": 0,
+                          "24h": 0.574390466,
+                          "7d": 2.395764469,
+                          "30d": 23.967813779,
+                          "90d": 50.994962644,
+                          "all": 62.166610176
+                        },
+                        "sales": {
+                          "1h": 0,
+                          "3h": 0,
+                          "6h": 0,
+                          "24h": 3,
+                          "7d": 11,
+                          "30d": 115,
+                          "90d": 278,
+                          "all": 377
+                        },
+                        "book_state": "live",
+                        "index_state": "ready",
+                        "supply": 5045,
+                        "updated_at": "2026-12-26T10:42:00.000Z"
+                      },
+                      "error": null
                     }
                   ],
                   "complete": true
@@ -2694,14 +2729,14 @@
         ],
         "operationId": "getNftsBatch",
         "summary": "Up to 100 NFTs in one request",
-        "description": "Several NFTs by mint, from any collections, each exactly as /nfts/{mint} answers it. Items come in the order asked for, duplicates included. An id that is unknown, malformed or temporarily unavailable has an error in its own item and never fails the others; complete is false when any item could not be read, so ask again for those. Counts against the rate limit as 1 request per 10 ids or part of 10, duplicates included.",
+        "description": "Several NFTs by mint, from any collections, each exactly as /nfts/{mint} answers it. Items come in the order asked for, duplicates included. Check each item for an error even when complete is true. For example, an unknown id returns not_found alongside the other results. If complete is false, retry only items with temporarily_unavailable or internal_error. Counts against the rate limit as 1 request per 10 ids or part of 10, duplicates included.",
         "parameters": [
           {
             "name": "mints",
             "in": "query",
             "required": true,
             "description": "1 to 100 NFT mints (asset ids), comma-separated.",
-            "example": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc,So11111111111111111111111111111111111111112",
+            "example": "7eg88iWXZiSANLXahDmBuLBtxoomHcrsv73MCNCHHWEc,12AbnuAayaz43A1BSbdF9ackVDzcgV25GDmGTqwjqVne",
             "schema": {
               "type": "string",
               "minLength": 1,
@@ -2776,7 +2811,7 @@
                         "listing": null,
                         "listing_known": true,
                         "last_sale": {
-                          "signature": "3StVdm6kj6nUzkpzp4JyaPjdMKeXv5mHzvuz6Re6F38vpnS8Tif2CoisvkC41kV8feS9NxP8WbVCHas3Gpo5uMyc",
+                          "signature": "46XiD43hzE61Yxn75cPMpiJ1F8jadgshtKdaV5kviirSVpVqryi54Ea2SBRYbDrnEEMdh8StTifsPBA7Z9S9z6B5",
                           "instruction_index": 2,
                           "collection": {
                             "id": "mad-lads-j1s9",
@@ -2787,13 +2822,13 @@
                           "marketplace": "magic_eden",
                           "sale_type": "direct",
                           "side": "buy",
-                          "price_lamports": 8700000000,
-                          "price_sol": 8.7,
+                          "price_lamports": 8964300000,
+                          "price_sol": 8.9643,
                           "currency": null,
                           "price_amount": null,
-                          "buyer": "6eVNmhVHFmSZSNDqVCC2wJWAxQH2HKTNSWzwP9RxG1tq",
-                          "seller": "7W8x9B93Ai2WtZViKooEvz8hMNbWvxjs6bZP7pJ1xrAH",
-                          "block_time": "2026-12-06T10:31:20.000Z"
+                          "buyer": "4436ioqpv7sZiBDG3hLuw2FHxtnxXu5zcDVhMbPjwbeV",
+                          "seller": "EVquz5tTB2wPZDPACSXb69ytsZY26VWZ12kg4Vq1uert",
+                          "block_time": "2026-12-15T13:15:13.000Z"
                         },
                         "last_sale_known": true,
                         "ownership": {
@@ -2806,24 +2841,95 @@
                           "collection": "J1S9H3QjnRtBbbuD4HjPV6RpRhwuk4zKbxsnCHuTgh9w",
                           "programmable": true,
                           "token_record": {
-                            "state": "unlocked",
                             "delegate": null,
-                            "delegate_role": null
+                            "delegate_role": null,
+                            "state": "unlocked"
                           },
                           "refreshing": false,
-                          "published_through": 483113915
+                          "published_through": 486172183
                         },
                         "ownership_known": true
                       },
                       "error": null
                     },
                     {
-                      "mint": "So11111111111111111111111111111111111111112",
-                      "nft": null,
-                      "error": {
-                        "code": "not_found",
-                        "message": "Volt has not indexed the NFT \"So11111111111111111111111111111111111111112\""
-                      }
+                      "mint": "12AbnuAayaz43A1BSbdF9ackVDzcgV25GDmGTqwjqVne",
+                      "nft": {
+                        "mint": "12AbnuAayaz43A1BSbdF9ackVDzcgV25GDmGTqwjqVne",
+                        "name": "Mad Lads #1283",
+                        "image_url": "https://img.volt3.io/SUdgy_vwSMVtc-L9Ni-VEG3_Tkoq-wFkfvHyxjUuKl0/rs:fit:640:640/maf:1/mafr:96/aHR0cHM6Ly9tYWRsYWRzLnMzLnVzLXdlc3QtMi5hbWF6b25hd3MuY29tL2ltYWdlcy8xMjgzLnBuZw.webp",
+                        "url": "https://www.volt3.io/c/mad-lads-j1s9/12AbnuAayaz43A1BSbdF9ackVDzcgV25GDmGTqwjqVne",
+                        "collection": {
+                          "id": "mad-lads-j1s9",
+                          "name": "Mad Lads",
+                          "tracked": true
+                        },
+                        "standard": "ProgrammableNFT",
+                        "attributes": {
+                          "Background": "Grey",
+                          "Clothing": "Solana Windsor",
+                          "Expression": "Smile",
+                          "Eyes": "Brown",
+                          "Gender": "Male",
+                          "Hair": "Soft Punk",
+                          "Type": "Light"
+                        },
+                        "traits": [
+                          {
+                            "trait_type": "Background",
+                            "value": "Grey"
+                          },
+                          {
+                            "trait_type": "Clothing",
+                            "value": "Solana Windsor"
+                          },
+                          {
+                            "trait_type": "Expression",
+                            "value": "Smile"
+                          },
+                          {
+                            "trait_type": "Eyes",
+                            "value": "Brown"
+                          },
+                          {
+                            "trait_type": "Gender",
+                            "value": "Male"
+                          },
+                          {
+                            "trait_type": "Hair",
+                            "value": "Soft Punk"
+                          },
+                          {
+                            "trait_type": "Type",
+                            "value": "Light"
+                          }
+                        ],
+                        "rarity_rank": 8726,
+                        "metadata_pending": false,
+                        "listing": null,
+                        "listing_known": true,
+                        "last_sale": null,
+                        "last_sale_known": true,
+                        "ownership": {
+                          "standard": "token_metadata",
+                          "state": "live",
+                          "owner": "GePsV28JKMd2TAQ2CETrC8JSKjdXtBuK1q2FLhAM52ex",
+                          "token_account": "HWAtbPFidYCS1ke3GnhU9ACriDbTr7D7gjVajbGkqnXr",
+                          "frozen": true,
+                          "delegate": "HCksjAFN4QSNt9mAueEPaVXfcgAdnXTWfb4eng3ViM5d",
+                          "collection": "J1S9H3QjnRtBbbuD4HjPV6RpRhwuk4zKbxsnCHuTgh9w",
+                          "programmable": true,
+                          "token_record": {
+                            "delegate": "HCksjAFN4QSNt9mAueEPaVXfcgAdnXTWfb4eng3ViM5d",
+                            "delegate_role": 3,
+                            "state": "locked"
+                          },
+                          "refreshing": false,
+                          "published_through": 486172183
+                        },
+                        "ownership_known": true
+                      },
+                      "error": null
                     }
                   ],
                   "complete": true

@@ -392,7 +392,7 @@ export interface Reads {
     };
     answer: CollectionList;
   };
-  /** Up to 50 collections in one request. Several collections by Volt id or on-chain address, each exactly as /collections/{id} answers it. Items come in the order asked for, duplicates included. An id that is unknown, malformed or temporarily unavailable has an error in its own item and never fails the others; complete is false when any item could not be read, so ask again for those. Counts against the rate limit as 1 request per 10 ids or part of 10, duplicates included. */
+  /** Up to 50 collections in one request. Several collections by Volt id or on-chain address, each exactly as /collections/{id} answers it. Items come in the order asked for, duplicates included. Check each item for an error even when complete is true. For example, an unknown id returns not_found alongside the other results. If complete is false, retry only items with temporarily_unavailable or internal_error. Counts against the rate limit as 1 request per 10 ids or part of 10, duplicates included. */
   "/collections/batch": {
     args: {
       /** 1 to 50 Volt collection ids or on-chain collection addresses, comma-separated. */
@@ -420,7 +420,7 @@ export interface Reads {
     };
     answer: Nft;
   };
-  /** Up to 100 NFTs in one request. Several NFTs by mint, from any collections, each exactly as /nfts/{mint} answers it. Items come in the order asked for, duplicates included. An id that is unknown, malformed or temporarily unavailable has an error in its own item and never fails the others; complete is false when any item could not be read, so ask again for those. Counts against the rate limit as 1 request per 10 ids or part of 10, duplicates included. */
+  /** Up to 100 NFTs in one request. Several NFTs by mint, from any collections, each exactly as /nfts/{mint} answers it. Items come in the order asked for, duplicates included. Check each item for an error even when complete is true. For example, an unknown id returns not_found alongside the other results. If complete is false, retry only items with temporarily_unavailable or internal_error. Counts against the rate limit as 1 request per 10 ids or part of 10, duplicates included. */
   "/nfts/batch": {
     args: {
       /** 1 to 100 NFT mints (asset ids), comma-separated. */
