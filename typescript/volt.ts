@@ -1,4 +1,4 @@
-// Client for Volt's Solana NFT API, version 1.18.1. Copy this file into your project.
+// Client for Volt's Solana NFT API, version 1.18.2. Copy this file into your project.
 // Docs: https://www.volt3.io/developers#typescript  Source: https://github.com/LaunchMyNFT/volt-api (MIT)
 // No dependencies. Needs fetch and AbortSignal.any: Node 20.3, current browsers, Cloudflare Workers.
 // Generated from the OpenAPI document: do not edit, take the current file instead.
@@ -27,6 +27,8 @@ export type PagedPath = { [P in Path]: "cursor" extends keyof Args<P> ? Answer<P
 /** null: the list does not say. */
 type Complete<P extends Path> = Answer<P> extends { complete: boolean } ? boolean : boolean | null;
 type Row<P extends Path> = Answer<P> extends { data: Array<infer R> } ? R : never;
+type EventDetails = Pick<EventList, "gaps" | "coverage"> & { next_cursor: string | null };
+type Collected<P extends PagedPath> = { rows: Row<P>[]; complete: Complete<P> } & (P extends "/events" ? EventDetails : unknown);
 // `{}` alone would take anything: a read without parameters gets the empty record instead.
 type Rest<P extends Path, Call> = [keyof Args<P>] extends [never] ? [args?: Record<string, never>, call?: Call]
   : {} extends Args<P> ? [args?: Args<P>, call?: Call] : [args: Args<P>, call?: Call];
@@ -101,7 +103,12 @@ export function volt({ key, baseUrl = "https://api.volt3.io/v1", timeoutMs = 15_
     });
     const query = new URLSearchParams();
     for (const [name, value] of rest) {
-      if (value !== undefined) for (const one of Array.isArray(value) ? value : [value]) query.append(name, String(one));
+      if (value === undefined) continue;
+      for (const one of Array.isArray(value) ? value : [value]) {
+        // One lamport is 0.000000001 SOL. Do not round a fraction of a lamport into a valid filter.
+        const tiny = typeof one === "number" && one > 0 && one < 1e-6 && Number(one.toFixed(9)) === one;
+        query.append(name, tiny ? one.toFixed(9) : String(one));
+      }
     }
     const url = `${baseUrl}${filled === "/" ? "" : filled}${query.size ? `?${query}` : ""}`;
     for (let attempt = 0; ; attempt++) {
@@ -136,17 +143,31 @@ export function volt({ key, baseUrl = "https://api.volt3.io/v1", timeoutMs = 15_
   /**
    * The rows of every page. `complete` is false when a page said so, or when there are more than `max` rows
    * (default 10,000): then rows can be missing, so an absence proves nothing. It is null when the list does not say.
+   * For `/events`, a recorded gap sets `complete` to false. Returns all gaps, the latest coverage and a
+   * continuation cursor. If max cuts the rows short, next_cursor is null. Use pages to checkpoint long reads.
    */
-  async function all<P extends PagedPath>(path: P, ...[args, call]: Rest<P, VoltCall & { max?: number }>): Promise<{ rows: Row<P>[]; complete: Complete<P> }> {
+  async function all<P extends PagedPath>(path: P, ...[args, call]: Rest<P, VoltCall & { max?: number }>): Promise<Collected<P>> {
     const { max = 10_000, ...rest } = call ?? {};
     const rows: Row<P>[] = [];
     let complete: boolean | null = true;
+    const events: EventDetails | null = path === "/events" ? { gaps: [], coverage: [], next_cursor: null } : null;
     for await (const page of pages(path, ...([args, rest] as unknown as Rest<P, VoltCall>))) {
       for (const row of page.data) rows.push(row as Row<P>);
-      complete &&= (page as { complete?: boolean }).complete ?? null;
-      if (rows.length > max) return { rows: rows.slice(0, max), complete: false as Complete<P> };
+      if (events) {
+        const log = page as EventList;
+        events.gaps.push(...log.gaps);
+        events.coverage = log.coverage;
+        events.next_cursor = log.next_cursor;
+        complete = events.gaps.length ? false : null;
+      } else {
+        complete &&= (page as { complete?: boolean }).complete ?? null;
+      }
+      if (rows.length > max) {
+        if (events) events.next_cursor = null; // the page cursor would skip rows we did not return
+        return { rows: rows.slice(0, max), complete: false, ...events } as Collected<P>;
+      }
     }
-    return { rows, complete: complete as Complete<P> };
+    return { rows, complete, ...events } as Collected<P>;
   }
 
   /**
@@ -428,7 +449,7 @@ export interface Reads {
     };
     answer: SaleList;
   };
-  /** A wallet's completed trades. NFTs this wallet bought in one recorded sale and sold in a later one: one row per purchase and the resale that followed it, newest resale first. Each purchase is used once, and buying the NFT again starts a new trade. Volt's sales archive does not track transfers. The NFT may have left this wallet and come back between the two sales. Settlement amounts leave out network fees, account rent, rewards and any other activity of the wallet. Only a sale directly after a purchase of the same NFT counts. Several sales of an NFT in the same second have no known order and are left out, unless they are exactly a purchase and a resale to someone else inside one transaction. Coverage says how many of the wallet's NFTs are not in a trade, and why. The counts stay the same on every page. */
+  /** A wallet's completed trades. NFTs this wallet bought in one recorded sale and sold in a later one: one row per purchase and the resale that followed it, newest resale first. Each purchase is used once, and buying the NFT again starts a new trade. Volt's sales archive does not track transfers. The NFT may have left this wallet and come back between the two sales. Settlement amounts leave out network fees, account rent, rewards and any other activity of the wallet. Only a sale directly after a purchase of the same NFT counts. Several sales of an NFT in the same second have no known order and are left out, even inside one transaction. The stored instruction index alone cannot establish execution order. Coverage says how many of the wallet's NFTs are not in a trade, and why. The counts stay the same on every page. */
   "/wallets/{address}/trades": {
     args: {
       /** A Solana wallet address. */
