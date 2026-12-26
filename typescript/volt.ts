@@ -65,6 +65,15 @@ function sleep(ms: number, signal?: AbortSignal) {
   });
 }
 
+// Accept both ways of converting whole lamports to SOL, without rounding a fractional filter.
+function queryValue(key: string, value: unknown) {
+  if (typeof value !== "number" || !key.endsWith("_price_sol")) return String(value);
+  const lamports = Math.round(value * 1e9);
+  const sol = lamports / 1e9;
+  if (value !== sol && value !== lamports * 1e-9) return String(value);
+  return sol > 0 && sol < 1e-6 ? sol.toFixed(9) : String(sol);
+}
+
 /** Volt's API. No request is made until you ask for something. */
 export function volt({ key, baseUrl = "https://api.volt3.io/v1", timeoutMs = 15_000, retries = 2, maxRetryAfter = 60 }: VoltOptions = {}) {
   async function once<T>(url: string, init: RequestInit, signal?: AbortSignal, limitMs = timeoutMs): Promise<T> {
@@ -103,12 +112,7 @@ export function volt({ key, baseUrl = "https://api.volt3.io/v1", timeoutMs = 15_
     });
     const query = new URLSearchParams();
     for (const [name, value] of rest) {
-      if (value === undefined) continue;
-      for (const one of Array.isArray(value) ? value : [value]) {
-        // Accept the float error in e.g. 3 * 1e-9, but never round a fractional lamport into a filter.
-        const tiny = typeof one === "number" && one > 0 && one < 1e-6 && Math.abs(Number(one.toFixed(9)) - one) <= Number.EPSILON * one;
-        query.append(name, tiny ? one.toFixed(9) : String(one));
-      }
+      if (value !== undefined) for (const one of Array.isArray(value) ? value : [value]) query.append(name, queryValue(name, one));
     }
     const url = `${baseUrl}${filled === "/" ? "" : filled}${query.size ? `?${query}` : ""}`;
     for (let attempt = 0; ; attempt++) {
