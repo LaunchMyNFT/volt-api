@@ -105,8 +105,8 @@ export function volt({ key, baseUrl = "https://api.volt3.io/v1", timeoutMs = 15_
     for (const [name, value] of rest) {
       if (value === undefined) continue;
       for (const one of Array.isArray(value) ? value : [value]) {
-        // One lamport is 0.000000001 SOL. Do not round a fraction of a lamport into a valid filter.
-        const tiny = typeof one === "number" && one > 0 && one < 1e-6 && Number(one.toFixed(9)) === one;
+        // Accept the float error in e.g. 3 * 1e-9, but never round a fractional lamport into a filter.
+        const tiny = typeof one === "number" && one > 0 && one < 1e-6 && Math.abs(Number(one.toFixed(9)) - one) <= Number.EPSILON * one;
         query.append(name, tiny ? one.toFixed(9) : String(one));
       }
     }
@@ -144,7 +144,7 @@ export function volt({ key, baseUrl = "https://api.volt3.io/v1", timeoutMs = 15_
    * The rows of every page. `complete` is false when a page said so, or when there are more than `max` rows
    * (default 10,000): then rows can be missing, so an absence proves nothing. It is null when the list does not say.
    * For `/events`, a recorded gap sets `complete` to false. Returns all gaps, the latest coverage and a
-   * continuation cursor. If max cuts the rows short, next_cursor is null. Use pages to checkpoint long reads.
+   * continuation cursor. Only a cut inside a page discards its cursor. Use pages to checkpoint long reads.
    */
   async function all<P extends PagedPath>(path: P, ...[args, call]: Rest<P, VoltCall & { max?: number }>): Promise<Collected<P>> {
     const { max = 10_000, ...rest } = call ?? {};
@@ -159,6 +159,7 @@ export function volt({ key, baseUrl = "https://api.volt3.io/v1", timeoutMs = 15_
         events.coverage = log.coverage;
         events.next_cursor = log.next_cursor;
         complete = events.gaps.length ? false : null;
+        if (rows.length === max && log.has_more) return { rows, complete: false, ...events } as Collected<P>;
       } else {
         complete &&= (page as { complete?: boolean }).complete ?? null;
       }

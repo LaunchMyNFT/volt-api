@@ -2,7 +2,7 @@
 
 ## 2026-12-26
 
-- In 1.18.2, the TypeScript client's `all("/events")` returns all recorded gaps, the latest coverage and a continuation cursor. A known gap sets `complete` to false. If the row limit cuts a page short, the cursor is null. Use `pages` for checkpoints.
+- In 1.18.2, the TypeScript client's `all("/events")` returns all recorded gaps, the latest coverage and a continuation cursor. A known gap sets `complete` to false. The cursor is safe to resume at a page boundary and null if the row limit cuts a page short. Use `pages` for checkpoints.
 - The client and MCP send small SOL prices in decimal form down to one lamport. A rank change during an inventory read can return 503. Retry the page.
 - Wallet trades count same-second sales of one NFT as ambiguous, even in a single transaction. Webhook retries preserve the original body across restarts and collection renames.
 
