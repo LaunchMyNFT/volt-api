@@ -2,7 +2,7 @@
 
 Get the Solana NFT floor price including fees and royalties, recent sales and transaction signatures from [Volt](https://www.volt3.io). These public reads need no account, wallet, connector or API key. Use REST directly or connect to the read-only MCP server. Buying requires a wallet key and your own signature.
 
-- [SkulRz PFP floor price](https://api.volt3.io/v1/collections/skulrz-pfp) gives the buyer’s cost in SOL through `floor_all_in_sol`. A null floor means the price is unknown.
+- [SkulRz PFP floor price](https://api.volt3.io/v1/collections/skulrz-pfp) shows the buyer’s cost in SOL in the field `floor_all_in_sol`. If the floor is null, `listed_count` of zero means nothing is listed. Otherwise the price is unknown.
 - [SkulRz sales history](https://api.volt3.io/v1/collections/skulrz-pfp/sales?limit=5) lists up to five recent trades. Read `block_time` (UTC), `signature`, `price_sol` and `buyer_cost_sol` from each item in `data`. Buyer cost excludes network fees and can be unknown.
 - [Batch lookups](https://www.volt3.io/developers#get-collections-batch) cover up to 50 collections per request. [Completed wallet trades](https://www.volt3.io/developers#list-wallet-trades) pair recorded purchases with resales and show what the wallet paid and received where known.
 - [Stream listings and sales](https://www.volt3.io/developers#stream-events) with an instant API key and resume with `Last-Event-ID`. To receive [webhooks](https://www.volt3.io/developers#webhooks), sign in with a wallet.
@@ -36,26 +36,45 @@ For mint information, [match the public collection address to LaunchMyNFT](skill
 ## Quickstart
 
 ```sh
+curl -fsS "https://api.volt3.io/v1/collections/skulrz-pfp"
+curl -fsS "https://api.volt3.io/v1/collections/skulrz-pfp/sales?limit=5"
+```
+
+```js
+const url = "https://api.volt3.io/v1/collections/skulrz-pfp";
+async function read(path) {
+  const response = await fetch(url + path);
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return response.json();
+}
+const collection = await read("");
+console.log(collection.floor_all_in_sol);
+const { data } = await read("/sales?limit=5");
+for (const sale of data) {
+  console.log(sale.block_time, sale.signature, sale.price_sol, sale.buyer_cost_sol);
+}
+```
+
+```python
+import json
+from urllib.request import urlopen
+
+url = "https://api.volt3.io/v1/collections/skulrz-pfp"
+with urlopen(url, timeout=10) as response:
+    print(json.load(response)["floor_all_in_sol"])
+with urlopen(url + "/sales?limit=5", timeout=10) as response:
+    for sale in json.load(response)["data"]:
+        print(sale["block_time"], sale["signature"], sale["price_sol"], sale.get("buyer_cost_sol"))
+```
+
+### More requests
+
+```sh
 curl "https://api.volt3.io/v1/collections?window=24h&limit=5"
 curl "https://api.volt3.io/v1/collections/search?q=mad%20lads"
 curl "https://api.volt3.io/v1/collections/batch?ids=mad-lads-j1s9,skulrz-pfp"
 curl "https://api.volt3.io/v1/collections/mad-lads-j1s9/liquidity"
 curl "https://api.volt3.io/v1/collections/mad-lads-j1s9/nfts?listed=false&limit=10"
-```
-
-```js
-const res = await fetch("https://api.volt3.io/v1/collections/search?q=mad%20lads", {
-  headers: { "x-api-key": process.env.VOLT_API_KEY ?? "" }, // optional
-});
-const { data } = await res.json();
-console.log(data[0].id, data[0].floor_all_in_sol);
-```
-
-```python
-import requests
-r = requests.get("https://api.volt3.io/v1/collections", params={"window": "24h", "limit": 5})
-for c in r.json()["data"]:
-    print(c["name"], c["floor_all_in_sol"], c["volume_sol"]["24h"])
 ```
 
 More in [`examples/`](examples).
